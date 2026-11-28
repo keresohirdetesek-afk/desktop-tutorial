@@ -15,14 +15,26 @@
 // Hálózat kell hozzá, ezért ugyanaz a kapcsoló vonatkozik rá, mint az
 // online útkövetésre: „Online kiegészítés”.
 
-const UTCA_OVERPASS = 'https://overpass-api.de/api/interpreter';
-const IDOKORLAT_MS = 12000;
+// Több kiszolgáló: a nyilvános Overpass-példányok rendszeresen túlterheltek
+// vagy épp karbantartás alatt állnak. Sorban próbáljuk őket, az első
+// használható válasz nyer. (Saját példány a beállításban megadható.)
+const UTCA_OVERPASS = [
+  'https://overpass-api.de/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter',
+  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+];
+const IDOKORLAT_MS = 20000;      // mobilneten a 12 másodperc kevés volt
 const MIN_SUGAR = 1200;          // ekkora körben mindenképpen keresünk
 const MAX_SUGAR = 6000;          // ennél nagyobb kört nem kérdezünk le
 const KERULO_SZOROZO = 6;        // ennél hosszabb út nem lehet az átvezetés
 
-function overpassUrl() {
-  try { return localStorage.getItem('utadatUrl') || UTCA_OVERPASS; } catch (_) { return UTCA_OVERPASS; }
+function overpassUrlak() {
+  try {
+    const sajat = localStorage.getItem('utadatUrl');
+    if (sajat) return [sajat, ...UTCA_OVERPASS.filter((u) => u !== sajat)];
+  } catch (_) { /* privát ablak */ }
+  return UTCA_OVERPASS.slice();
 }
 
 /* ------------------------------------------------------------ nevek */
@@ -55,6 +67,25 @@ export function utcaEgyezik(osmNev, kertNev) {
   return kBase.every((w) => nBase.includes(w));
 }
 
+/**
+ * Overpass névszűrő a kért utcákhoz: a név eleje a megnevezés fajtaszó
+ * nélküli része („Deák Ferenc utca” → „Deák Ferenc”), így a kiszolgáló
+ * csak ezeket az utakat küldi vissza — pár kilobájtot, nem megabájtokat.
+ */
+export function nevSzuro(nevek) {
+  const tagok = [];
+  for (const n of nevek) {
+    const szavak = utcaNorm(n).split(' ');
+    const alap = (szavak.length > 1 ? szavak.slice(0, -1) : szavak).join(' ');
+    if (!alap) continue;
+    // a reguláris kifejezés különleges jeleit és az idézőjelet semlegesítjük
+    const biztos = alap.replace(/[\\^$.*+?()[\]{}|"]/g, '\\$&');
+    if (!tagok.includes(biztos)) tagok.push(biztos);
+  }
+  // kis- és nagybetű mindegy: az OSM nevei nagybetűvel kezdődnek
+  return `^(${tagok.join('|')})[ -]`;
+}
+
 /* ------------------------------------------------------- geometria */
 
 const UTCA_DEG = Math.PI / 180;
@@ -70,24 +101,45 @@ const csomo = (lat, lon) => `${lat.toFixed(5)},${lon.toFixed(5)}`;
 
 /* ---------------------------------------------------------- lekérés */
 
-async function overpassKerdes(query) {
+/** Egy kiszolgáló megkérdezése. A hiba okát is visszaadjuk, hogy kiírhassuk. */
+async function egyKerdes(url, query) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), IDOKORLAT_MS);
   try {
-    const res = await fetch(overpassUrl(), {
+    const res = await fetch(url, {
       method: 'POST',
       signal: ctrl.signal,
       headers: { 'content-type': 'application/x-www-form-urlencoded' },
       body: 'data=' + encodeURIComponent(query),
     });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      return { ok: false, miert: res.status === 429 || res.status === 504
+        ? 'a szolgáltató túlterhelt' : 'HTTP ' + res.status };
+    }
     const data = await res.json();
-    return data && Array.isArray(data.elements) ? data : null;
-  } catch (_) {
-    return null;
+    if (!data || !Array.isArray(data.elements)) return { ok: false, miert: 'érthetetlen válasz' };
+    return { ok: true, data };
+  } catch (e) {
+    return { ok: false, miert: e && e.name === 'AbortError' ? 'időtúllépés' : 'nem érhető el' };
   } finally {
     clearTimeout(timer);
   }
+}
+
+/**
+ * Lekérdezés a kiszolgálók sorban próbálásával.
+ * @returns {{data?: object, miert?: string}}
+ */
+async function overpassKerdes(query) {
+  const okok = [];
+  for (const url of overpassUrlak()) {
+    const r = await egyKerdes(url, query);
+    if (r.ok) return { data: r.data };
+    let host = url;
+    try { host = new URL(url).hostname; } catch (_) { /* marad a teljes cím */ }
+    okok.push(`${host}: ${r.miert}`);
+  }
+  return { miert: okok.join('; ') };
 }
 
 /* ------------------------------------------------------------- út */
@@ -215,11 +267,24 @@ export async function utcaVonal(atvezetes, honnan, hova) {
 
   const kozep = { lat: (honnan.lat + hova.lat) / 2, lon: (honnan.lon + hova.lon) / 2 };
   const sugar = Math.min(MAX_SUGAR, Math.max(MIN_SUGAR, Math.round(tavolsag(honnan, hova))));
-  const q = `[out:json][timeout:25];
-way(around:${sugar},${kozep.lat.toFixed(6)},${kozep.lon.toFixed(6)})[highway][name];
-out geom;`;
+  const hely = `${sugar},${kozep.lat.toFixed(6)},${kozep.lon.toFixed(6)}`;
 
-  const data = await overpassKerdes(q);
-  if (!data) return ures;
-  return utcaVonalbol(data, nevek, honnan, hova);
+  // Először CSAK a megnevezett utcákat kérjük le (névszűrővel): a válasz így
+  // pár kilobájt. A település összes utcája több megabájt is lehet, ami
+  // mobilneten rendre időtúllépéssel végződött.
+  let valasz = await overpassKerdes(`[out:json][timeout:25];
+way(around:${hely})[highway][name~"${nevSzuro(nevek)}",i];
+out geom;`);
+
+  // Ha a szűrő nem talált semmit (pl. ékezet- vagy névforma-eltérés),
+  // egyszer megpróbáljuk a teljes listát is.
+  if (valasz.data && !valasz.data.elements.length) {
+    const teljes = await overpassKerdes(`[out:json][timeout:25];
+way(around:${hely})[highway][name];
+out geom;`);
+    if (teljes.data) valasz = teljes;
+  }
+
+  if (!valasz.data) return { ...ures, miert: valasz.miert };
+  return utcaVonalbol(valasz.data, nevek, honnan, hova);
 }

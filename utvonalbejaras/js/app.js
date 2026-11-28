@@ -1845,6 +1845,7 @@ async function openTrackEditor() {
               } else if (vonal) {
                 // miért nem sikerült — ebből tudja a felhasználó, mit tegyen
                 jelentes.oka = vonal.hiba;
+                jelentes.miert = vonal.miert || '';
                 jelentes.talalt = vonal.talalt || [];
                 jelentes.hianyzo = vonal.hianyzo || [];
               }

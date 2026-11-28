@@ -21,9 +21,18 @@
 
 const ROUTER_ALAP = 'https://router.project-osrm.org';
 
+// a FOSSGIS példánya tartaléknak: a demó kiszolgáló gyakran korlátoz
+const ROUTER_TARTALEK = 'https://routing.openstreetmap.de/routed-car';
+
 /** Saját (céges) OSRM-kiszolgáló is megadható — és a tesztek is ezt használják. */
 function router() {
   try { return localStorage.getItem('onlineUtUrl') || ROUTER_ALAP; } catch (_) { return ROUTER_ALAP; }
+}
+
+/** A sorban próbálandó kiszolgálók: a sajáté/alapé az elsőbbség. */
+function routerek() {
+  const elso = router();
+  return elso === ROUTER_ALAP ? [ROUTER_ALAP, ROUTER_TARTALEK] : [elso];
 }
 const TIMEOUT_MS = 7000;
 const MAX_PAIR_KM = 200;     // ennél távolabbi két pont biztosan félrekoppintás
@@ -37,7 +46,7 @@ export function setOnlineRouting(on) {
 }
 
 /** Lekérés időkorláttal — a szerkesztő nem állhat meg egy lassú válasz miatt. */
-async function ask(url) {
+async function egyKeres(url) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
   try {
@@ -50,6 +59,19 @@ async function ask(url) {
   } finally {
     clearTimeout(timer);
   }
+}
+
+/**
+ * Lekérés az összes ismert tervezővel, sorban: a nyilvános példányok
+ * gyakran túlterheltek, ilyenkor a következő még válaszolhat.
+ * @param {(alap: string) => string} utvonal az adott kiszolgálóhoz tartozó cím
+ */
+async function ask(utvonal) {
+  for (const alap of routerek()) {
+    const data = await egyKeres(utvonal(alap));
+    if (data) return data;
+  }
+  return null;
 }
 
 const coord = (p) => `${Number(p.lon).toFixed(6)},${Number(p.lat).toFixed(6)}`;
@@ -66,7 +88,7 @@ const kmBetween = (a, b) => {
  */
 export async function snapOnline(pt) {
   if (!onlineRouting() || pt == null || pt.lat == null) return null;
-  const data = await ask(`${router()}/nearest/v1/driving/${coord(pt)}?number=1`);
+  const data = await ask((alap) => `${alap}/nearest/v1/driving/${coord(pt)}?number=1`);
   const w = data && data.waypoints && data.waypoints[0];
   if (!w || !Array.isArray(w.location)) return null;
   // ha az út messzebb van 120 méternél, ne rángassuk oda a pontot
@@ -83,9 +105,8 @@ export async function routeOnline(from, to) {
   if (!onlineRouting() || !from || !to) return null;
   if (kmBetween(from, to) > MAX_PAIR_KM) return null;
 
-  const url = `${router()}/route/v1/driving/${coord(from)};${coord(to)}`
-    + '?overview=full&geometries=geojson&alternatives=false&steps=false';
-  const data = await ask(url);
+  const data = await ask((alap) => `${alap}/route/v1/driving/${coord(from)};${coord(to)}`
+    + '?overview=full&geometries=geojson&alternatives=false&steps=false');
   const route = data && data.routes && data.routes[0];
   const line = route && route.geometry && route.geometry.coordinates;
   if (!Array.isArray(line) || line.length < 2) return null;

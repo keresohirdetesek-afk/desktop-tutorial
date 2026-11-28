@@ -18,7 +18,8 @@ import { $, el, toast, modal } from './ui.js';
 function utcaHibaSzoveg(u) {
   const hianyzo = (u.hianyzo || []).length ? ` (nem találtam: ${u.hianyzo.join(', ')})` : '';
   if (u.oka === 'nincs-valasz') {
-    return 'Nem értem el a nyílt térképadatot (nincs kapcsolat, vagy nem válaszolt).';
+    return 'Nem értem el a nyílt térképadatot'
+      + (u.miert ? ` — ${u.miert}.` : ' (nincs kapcsolat, vagy nem válaszolt).');
   }
   if (u.oka === 'nincs-utca') {
     return `Ezeket az utcaneveket nem találtam a térképen${hianyzo}.`;
@@ -827,6 +828,16 @@ export class TrackEditor {
     });
     await this.onApply({ drawn: this.drawn });
     this.dirty = true;
+    const ide = this.kezzelIde;
+    this.kezzelIde = null;
+    if (ide) {
+      // a hiányzó belterületi rész: odanagyítunk, és rajzolásra kapcsolunk
+      this.setMode('draw', { quiet: true });
+      this.centerOn(ide.lat, ide.lon, 1500);
+      this.renderPanel();
+      toast('Itt hiányzik a belterületi átvezetés — koppintson sorban az utcákra.');
+      return;
+    }
     this.setMode('view', { quiet: true });
     this.mapView.reset();            // az egész útvonal látszódjon
     this.draw();
@@ -907,16 +918,24 @@ export class TrackEditor {
     // ha az online kiegészítéssel többre mennénk, egy gombbal elérhető
     const online = this.road.online && this.road.online.set;
     const segitene = !ki.online && (utcasok.some((u) => !u.megrajzolva) || ugrasok.length);
+    const kezzel = utcasok.find((u) => !u.megrajzolva && u.hol && u.hol.lat != null);
+    const extra = [];
+    if (online && segitene) {
+      extra.push({ text: '🌐 Online kiegészítés be, és újra', value: 'online', danger: false });
+    }
+    if (kezzel) {
+      extra.push({ text: '✏️ Megrajzolom kézzel', value: 'kezzel', danger: false });
+    }
     const ok = await modal({
       title: 'Ezt rajzoljam meg?',
       text: sorok.join('\n'),
       okText: 'Megrajzolom',
       cancelText: 'Mégse',
-      extra: online && segitene
-        ? { text: '🌐 Online kiegészítés be, és újra', value: 'online', danger: false }
-        : null,
+      extra,
     });
     if (ok === 'online') return 'online';
+    // kézi rajzolás: az útvonal megrajzolása után a hiányzó részre ugrunk
+    if (ok === 'kezzel') { this.kezzelIde = kezzel.hol; return true; }
     return ok ? true : null;
   }
 
