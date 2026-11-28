@@ -646,6 +646,15 @@ export class TrackEditor {
       pt = { lat: nd.point.lat, lon: nd.point.lon, snap: 'drawn' };
     }
 
+    // A koppintott pont AZONNAL megjelenik. Az útra illesztés és az
+    // útvonaltervezés másodpercekig tarthat (online kiszolgálónál pláne),
+    // addig is látszódjon, hogy a koppintás megtörtént.
+    const prev = this.draft.pts[this.draft.pts.length - 1];
+    const ideiglenes = { lat: pt.lat, lon: pt.lon, snap: pt.snap, ideiglenes: true };
+    this.draft.pts.push(ideiglenes);
+    this.draw();
+    this.renderPanel();
+
     // illesztés az úthálózatra: a koppintott pont az útra kerül
     let utszam = null;
     if (!pt.snap && this.roadSnap && this.road && this.road.snap) {
@@ -656,8 +665,11 @@ export class TrackEditor {
       }
     }
 
+    // az ideiglenes pont helyére kerül a végleges (és elé az úton vezetés)
+    const hol = this.draft.pts.indexOf(ideiglenes);
+    if (hol >= 0) this.draft.pts.splice(hol, 1);
+
     // a két pont közötti vonal kövesse az utat
-    const prev = this.draft.pts[this.draft.pts.length - 1];
     let routed = 0;
     if (prev && this.roadSnap && this.road && this.road.route) {
       const mid = await this.road.route(prev, pt);
@@ -831,11 +843,15 @@ export class TrackEditor {
     const ide = this.kezzelIde;
     this.kezzelIde = null;
     if (ide) {
-      // a hiányzó belterületi rész: odanagyítunk, és rajzolásra kapcsolunk
+      // A hiányzó belterületi rész: odanagyítunk és rajzolásra kapcsolunk.
+      // Az úthoz illesztést kikapcsoljuk: ezek az utcák nincsenek benne az
+      // országos adatban, az illesztés csak elrángatná a koppintásokat.
       this.setMode('draw', { quiet: true });
+      this.roadSnap = false;
       this.centerOn(ide.lat, ide.lon, 1500);
       this.renderPanel();
-      toast('Itt hiányzik a belterületi átvezetés — koppintson sorban az utcákra.');
+      toast('Itt hiányzik a belterületi átvezetés — koppintson sorban az utcákra. '
+        + 'Az úthoz illesztést kikapcsoltam.');
       return;
     }
     this.setMode('view', { quiet: true });

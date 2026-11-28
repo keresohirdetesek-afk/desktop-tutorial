@@ -1,0 +1,48 @@
+# Próbák
+
+Böngészős (Playwright) és hálózat nélküli ellenőrzések az alkalmazáshoz.
+A fejlesztői gépen futnak, az alkalmazás működéséhez nem kellenek.
+
+## Indítás
+
+```bash
+./szerverek.sh          # helyi kiszolgálók (app 8099, csempe 8097, OSM 8096, néma 8093)
+node smoke-rajz-gyors.mjs
+node dbg-rajzol.mjs
+```
+
+## Kiszolgálók
+
+| fájl | port | mit csinál |
+|---|---|---|
+| `szerverek.sh` | — | elindítja, ami még nem fut, és kiírja az állapotot |
+| `csempeszerver.mjs` | 8097 | üres térképcsempék (nem kell valódi térkép a próbákhoz) |
+| `overpassserver.mjs` | 8096 | OpenStreetMap-utánzat: a 81-es út kilométerkövei és a móri utcalánc |
+| `nemaszerver.mjs` | 8093 | elfogadja a kapcsolatot, de **soha nem válaszol** — a túlterhelt nyilvános kiszolgálót utánozza |
+
+A 8099-es porton az alkalmazás saját könyvtára van kiszolgálva
+(`python3 -m http.server`).
+
+## Próbák
+
+- **`smoke-rajz-gyors.mjs`** — rajzolás néma online kiszolgálóval. A koppintásnak
+  azonnal látszania kell a térképen. (Ez a hiba fordult elő élesben: minden
+  koppintás végigvárta az összes hálózati időkorlátot, és úgy tűnt, mintha a
+  rajzolás nem csinálna semmit.)
+- **`dbg-rajzol.mjs`** — a Közút-lista beolvasásának mind a négy kimenetele:
+  online nélkül, kézi rajzolással, online kiegészítéssel, és néma OSM-mel.
+  Mindegyik esetben meg kell születnie a megrajzolt útvonalnak.
+
+## Beállítások, amiket a próbák használnak
+
+A `localStorage` kulcsaival kapcsolható ki, ami zavarná a gépi futtatást:
+
+| kulcs | érték | hatás |
+|---|---|---|
+| `tileUrl` | cím | másik csempeforrás |
+| `varazslo` | `0` | nincs vezetett indulás új bejárásnál |
+| `helyMod` | `gps` | gépen se kérdezze meg, hová kerüljön a jegyzet |
+| `beepitettAdat` | `0` | ne töltse be az országos szelvényadatot |
+| `onlineUt` | `1` | online kiegészítés bekapcsolva |
+| `onlineUtUrl` | cím | másik útvonaltervező |
+| `utadatUrl` | cím | másik OpenStreetMap (Overpass) kiszolgáló |

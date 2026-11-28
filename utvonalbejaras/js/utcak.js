@@ -130,16 +130,26 @@ async function egyKerdes(url, query) {
  * Lekérdezés a kiszolgálók sorban próbálásával.
  * @returns {{data?: object, miert?: string}}
  */
+// A néma kiszolgálót nem kérdezzük újra azonnal: egy beolvasás két
+// lekérést is indít, és nincs értelme mindegyiknél végigvárni az időkorlátot.
+const utcaNemaIg = new Map();
+const UTCA_SZUNET_MS = 120000;
+
 async function overpassKerdes(query) {
   const okok = [];
+  let voltProba = false;
   for (const url of overpassUrlak()) {
-    const r = await egyKerdes(url, query);
-    if (r.ok) return { data: r.data };
     let host = url;
     try { host = new URL(url).hostname; } catch (_) { /* marad a teljes cím */ }
+    const pihen = utcaNemaIg.get(url);
+    if (pihen > Date.now()) { okok.push(`${host}: az előbb sem válaszolt`); continue; }
+    voltProba = true;
+    const r = await egyKerdes(url, query);
+    if (r.ok) { utcaNemaIg.delete(url); return { data: r.data }; }
+    utcaNemaIg.set(url, Date.now() + UTCA_SZUNET_MS);
     okok.push(`${host}: ${r.miert}`);
   }
-  return { miert: okok.join('; ') };
+  return { miert: okok.join('; '), nemProbaltuk: !voltProba };
 }
 
 /* ------------------------------------------------------------- út */

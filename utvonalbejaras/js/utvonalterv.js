@@ -35,7 +35,27 @@ function routerek() {
   return elso === ROUTER_ALAP ? [ROUTER_ALAP, ROUTER_TARTALEK] : [elso];
 }
 const TIMEOUT_MS = 7000;
+const SNAP_TIMEOUT_MS = 3500;   // koppintásnál ennyit érdemes legfeljebb várni
+const SZUNET_MS = 120000;       // a néma kiszolgálót ennyi ideig nem kérdezzük újra
 const MAX_PAIR_KM = 200;     // ennél távolabbi két pont biztosan félrekoppintás
+
+// Melyik kiszolgáló hallgatott el és meddig pihentetjük. Enélkül MINDEN
+// koppintás újra végigvárta volna az összes időkorlátot — így tűnt úgy,
+// mintha a rajzolás nem csinálna semmit.
+const nemaIg = new Map();
+const elerheto = (url) => !(nemaIg.get(url) > Date.now());
+const elhallgatott = (url) => nemaIg.set(url, Date.now() + SZUNET_MS);
+const megszolalt = (url) => nemaIg.delete(url);
+
+/** Csak próbálkozásra érdemes kiszolgálók. */
+function eloRouterek() {
+  return routerek().filter(elerheto);
+}
+
+/** Van-e most olyan tervező, amit érdemes megkérdezni. */
+export function tervezoElerheto() {
+  return onlineRouting() && eloRouterek().length > 0;
+}
 
 export function onlineRouting() {
   try { return localStorage.getItem('onlineUt') === '1'; } catch (_) { return false; }
@@ -46,9 +66,9 @@ export function setOnlineRouting(on) {
 }
 
 /** Lekérés időkorláttal — a szerkesztő nem állhat meg egy lassú válasz miatt. */
-async function egyKeres(url) {
+async function egyKeres(url, idokorlat = TIMEOUT_MS) {
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => ctrl.abort(), idokorlat);
   try {
     const res = await fetch(url, { signal: ctrl.signal, mode: 'cors' });
     if (!res.ok) return null;
@@ -66,10 +86,11 @@ async function egyKeres(url) {
  * gyakran túlterheltek, ilyenkor a következő még válaszolhat.
  * @param {(alap: string) => string} utvonal az adott kiszolgálóhoz tartozó cím
  */
-async function ask(utvonal) {
-  for (const alap of routerek()) {
-    const data = await egyKeres(utvonal(alap));
-    if (data) return data;
+async function ask(utvonal, idokorlat = TIMEOUT_MS) {
+  for (const alap of eloRouterek()) {
+    const data = await egyKeres(utvonal(alap), idokorlat);
+    if (data) { megszolalt(alap); return data; }
+    elhallgatott(alap);
   }
   return null;
 }
@@ -88,7 +109,9 @@ const kmBetween = (a, b) => {
  */
 export async function snapOnline(pt) {
   if (!onlineRouting() || pt == null || pt.lat == null) return null;
-  const data = await ask((alap) => `${alap}/nearest/v1/driving/${coord(pt)}?number=1`);
+  // koppintáskor fut: rövidebb időkorláttal, hogy ne álljon meg a rajzolás
+  const data = await ask((alap) => `${alap}/nearest/v1/driving/${coord(pt)}?number=1`,
+    SNAP_TIMEOUT_MS);
   const w = data && data.waypoints && data.waypoints[0];
   if (!w || !Array.isArray(w.location)) return null;
   // ha az út messzebb van 120 méternél, ne rángassuk oda a pontot
