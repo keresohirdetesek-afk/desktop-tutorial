@@ -1837,13 +1837,18 @@ async function openTrackEditor() {
           if (onlineRouting() && honnan && hova) {
             try {
               const vonal = await utcaVonal(r.utcak, honnan, hova);
-              if (vonal && vonal.pts.length > 1) {
+              if (vonal && vonal.pts && vonal.pts.length > 1) {
                 alap.pts.splice(r.kezdet, 0, ...vonal.pts);
                 jelentes.megrajzolva = true;
                 jelentes.hossz = vonal.hossz;
                 jelentes.talalt = vonal.utcak;
+              } else if (vonal) {
+                // miért nem sikerült — ebből tudja a felhasználó, mit tegyen
+                jelentes.oka = vonal.hiba;
+                jelentes.talalt = vonal.talalt || [];
+                jelentes.hianyzo = vonal.hianyzo || [];
               }
-            } catch (_) { /* marad a figyelmeztetés */ }
+            } catch (_) { jelentes.oka = 'nincs-valasz'; }
           }
           utcasAtvezetes.push(jelentes);
         }

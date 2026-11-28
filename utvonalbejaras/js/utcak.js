@@ -126,10 +126,15 @@ function legrovidebb(elek, start, cel) {
 /**
  * A megnevezett utcákból álló vonal a két pont között.
  * A válasz feldolgozása külön, hogy hálózat nélkül is próbálható legyen.
- * @returns {{pts: Array, hossz: number, utcak: string[]}|null}
+ * Siker esetén `pts`-szel tér vissza, különben `hiba`-val — hogy a
+ * felhasználó megtudja, miért nem sikerült, és mit tegyen.
+ * @returns {{pts?: Array, hossz?: number, utcak?: string[],
+ *            hiba?: string, talalt: string[], hianyzo: string[]}}
  */
 export function utcaVonalbol(data, nevek, honnan, hova) {
-  if (!data || !Array.isArray(data.elements)) return null;
+  if (!data || !Array.isArray(data.elements)) {
+    return { hiba: 'nincs-valasz', talalt: [], hianyzo: nevek.slice() };
+  }
 
   const elek = new Map();
   const pont = new Map();            // csomókulcs → {lat, lon}
@@ -160,7 +165,11 @@ export function utcaVonalbol(data, nevek, honnan, hova) {
       hozzaad(b, a, h);
     }
   }
-  if (!pont.size) return null;
+  // melyik kért utcanévhez nem találtunk semmit — ez a leggyakoribb ok
+  const talalt = [...talaltUtcak];
+  const hianyzo = nevek.filter((n) => !talalt.some((t) => utcaEgyezik(t, n)));
+  const alap = { talalt, hianyzo };
+  if (!pont.size) return { ...alap, hiba: 'nincs-utca' };
 
   // a két vége: a szakaszvégekhez legközelebbi csomópont
   const legkozelebbi = (p) => {
@@ -173,19 +182,22 @@ export function utcaVonalbol(data, nevek, honnan, hova) {
   };
   const a = legkozelebbi(honnan);
   const b = legkozelebbi(hova);
-  if (!a || !b || a.kulcs === b.kulcs) return null;
+  if (!a || !b || a.kulcs === b.kulcs) return { ...alap, hiba: 'nem-all-ossze' };
 
   const ut = legrovidebb(elek, a.kulcs, b.kulcs);
-  if (!ut) return null;
+  if (!ut) return { ...alap, hiba: 'nem-all-ossze' };
 
   // józansági próba: az átvezetés nem lehet sokszorosa a légvonalnak
   const legvonal = Math.max(120, tavolsag(honnan, hova));
-  if (ut.hossz > legvonal * KERULO_SZOROZO) return null;
+  if (ut.hossz > legvonal * KERULO_SZOROZO) {
+    return { ...alap, hiba: 'tul-hosszu', hossz: Math.round(ut.hossz) };
+  }
 
   return {
+    ...alap,
     pts: ut.ut.map((k) => pont.get(k)),
     hossz: Math.round(ut.hossz),
-    utcak: [...talaltUtcak],
+    utcak: talalt,
   };
 }
 
@@ -196,8 +208,10 @@ export function utcaVonalbol(data, nevek, honnan, hova) {
  * @param {{lat:number, lon:number}} hova    a következő szakasz eleje
  */
 export async function utcaVonal(atvezetes, honnan, hova) {
-  if (!atvezetes || !(atvezetes.nevek || []).length) return null;
-  if (!honnan || !hova || honnan.lat == null || hova.lat == null) return null;
+  const nevek = (atvezetes && atvezetes.nevek) || [];
+  const ures = { hiba: 'nincs-valasz', talalt: [], hianyzo: nevek.slice() };
+  if (!nevek.length) return ures;
+  if (!honnan || !hova || honnan.lat == null || hova.lat == null) return ures;
 
   const kozep = { lat: (honnan.lat + hova.lat) / 2, lon: (honnan.lon + hova.lon) / 2 };
   const sugar = Math.min(MAX_SUGAR, Math.max(MIN_SUGAR, Math.round(tavolsag(honnan, hova))));
@@ -206,6 +220,6 @@ way(around:${sugar},${kozep.lat.toFixed(6)},${kozep.lon.toFixed(6)})[highway][na
 out geom;`;
 
   const data = await overpassKerdes(q);
-  if (!data) return null;
-  return utcaVonalbol(data, atvezetes.nevek, honnan, hova);
+  if (!data) return ures;
+  return utcaVonalbol(data, nevek, honnan, hova);
 }

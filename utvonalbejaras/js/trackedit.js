@@ -14,6 +14,24 @@ import { onTileLoad, setTilesEnabled, tilesEnabled, cachedTileCount } from './ti
 import { MapView, clampZoom } from './terkepnezet.js';
 import { $, el, toast, modal } from './ui.js';
 
+/** Miért nem sikerült az utcás átvezetés — és mit lehet tenni. */
+function utcaHibaSzoveg(u) {
+  const hianyzo = (u.hianyzo || []).length ? ` (nem találtam: ${u.hianyzo.join(', ')})` : '';
+  if (u.oka === 'nincs-valasz') {
+    return 'Nem értem el a nyílt térképadatot (nincs kapcsolat, vagy nem válaszolt).';
+  }
+  if (u.oka === 'nincs-utca') {
+    return `Ezeket az utcaneveket nem találtam a térképen${hianyzo}.`;
+  }
+  if (u.oka === 'nem-all-ossze') {
+    return `A megadott utcák nem érnek össze a két szakasz vége között${hianyzo}.`;
+  }
+  if (u.oka === 'tul-hosszu') {
+    return 'A talált út gyanúsan hosszú lett, ezért nem rajzoltam meg.';
+  }
+  return '';
+}
+
 /**
  * Szelvény a közúton szokásos alakban: 7,371 km → „7+371”, 27 km → „27”.
  * A listában is így szerepel, így könnyebb visszakeresni az engedélyben.
@@ -771,7 +789,7 @@ export class TrackEditor {
     if (!res || !res.szoveg) return;
 
     toast('Útvonal összeállítása a szelvényekből…');
-    const ki = await this.road.kijelolt(res.szoveg);
+    let ki = await this.road.kijelolt(res.szoveg);
     if (!ki) {
       toast('Ehhez előbb be kell töltődnie az országos úthálózati adatnak.', 'error');
       return;
@@ -785,6 +803,42 @@ export class TrackEditor {
       return;
     }
 
+    // Az összegzés megerősítése. Ha az online kiegészítés ki van kapcsolva,
+    // de kellene (utcás átvezetés, nagy hézag), itt helyben felajánljuk —
+    // és bekapcsolás után újraszámolunk, nem kell a beállításokat keresgélni.
+    let dontes = null;
+    for (let proba = 0; proba < 3; proba++) {
+      dontes = await this.kijeloltOsszegzo(ki);
+      if (dontes !== 'online') break;
+      if (this.road.online && this.road.online.set) this.road.online.set(true);
+      toast('Online kiegészítés bekapcsolva — újraszámolom…');
+      const ujra = await this.road.kijelolt(res.szoveg);
+      if (ujra && ujra.pts && ujra.pts.length) ki = ujra;
+    }
+    if (!dontes) return;
+
+    const utonHossz = ki.reszek.reduce((sum, r) => sum + r.hossz, 0);
+    this.drawn.push({
+      id: 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      name: 'Közút által kijelölt útvonal',
+      note: ki.reszek.map((r) => `${r.ut} ${kmSzoveg(r.tol)}–${kmSzoveg(r.ig)} km`).join(', '),
+      pts: ki.pts,
+      kijelolt: true,
+    });
+    await this.onApply({ drawn: this.drawn });
+    this.dirty = true;
+    this.setMode('view', { quiet: true });
+    this.mapView.reset();            // az egész útvonal látszódjon
+    this.draw();
+    this.renderPanel();
+    toast(`Megrajzolva: ${ki.reszek.length} szakasz, ${formatDistance(utonHossz)} az utakon.`);
+  }
+
+  /**
+   * A beolvasott útvonal összegzése és megerősítése.
+   * @returns {Promise<true|'online'|null>} rajzolás, online újrapróbálás, vagy mégse
+   */
+  async kijeloltOsszegzo(ki) {
     const hossz = trackLength(ki.pts);
     // a szakaszokon megtett út, a csomóponti összekötések nélkül
     const utonHossz = ki.reszek.reduce((sum, r) => sum + r.hossz, 0);
@@ -812,6 +866,7 @@ export class TrackEditor {
         sorok.push(u.megrajzolva
           ? `  ${hely}${u.nevek.join(' → ')} — megrajzolva, ${formatDistance(u.hossz)}`
           : `  ${hely}${u.nevek.join(' → ')} — ezt a részt kézzel kell megrajzolni`);
+        if (!u.megrajzolva && u.oka) sorok.push('    ' + utcaHibaSzoveg(u));
       }
       if (utcasok.some((u) => u.megrajzolva)) {
         sorok.push('Az utcák vonala nyílt térképadatból (OpenStreetMap) van — '
@@ -849,28 +904,20 @@ export class TrackEditor {
       sorok.push('', `Kihagyott sorok: ${ki.kihagyott.length} (pl. induló és célállomás)`);
     }
 
+    // ha az online kiegészítéssel többre mennénk, egy gombbal elérhető
+    const online = this.road.online && this.road.online.set;
+    const segitene = !ki.online && (utcasok.some((u) => !u.megrajzolva) || ugrasok.length);
     const ok = await modal({
       title: 'Ezt rajzoljam meg?',
       text: sorok.join('\n'),
       okText: 'Megrajzolom',
       cancelText: 'Mégse',
+      extra: online && segitene
+        ? { text: '🌐 Online kiegészítés be, és újra', value: 'online', danger: false }
+        : null,
     });
-    if (!ok) return;
-
-    this.drawn.push({
-      id: 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-      name: 'Közút által kijelölt útvonal',
-      note: ki.reszek.map((r) => `${r.ut} ${kmSzoveg(r.tol)}–${kmSzoveg(r.ig)} km`).join(', '),
-      pts: ki.pts,
-      kijelolt: true,
-    });
-    await this.onApply({ drawn: this.drawn });
-    this.dirty = true;
-    this.setMode('view', { quiet: true });
-    this.mapView.reset();            // az egész útvonal látszódjon
-    this.draw();
-    this.renderPanel();
-    toast(`Megrajzolva: ${ki.reszek.length} szakasz, ${formatDistance(utonHossz)} az utakon.`);
+    if (ok === 'online') return 'online';
+    return ok ? true : null;
   }
 
   /**
