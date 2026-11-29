@@ -785,18 +785,30 @@ export class TrackEditor {
         + 'és próbálja újra.', 'error');
       return;
     }
+    // Telefonon a felugró billentyűzet elfedi a mezőt, ha hosszú a leírás:
+    // ezért csak egy sor marad kint, a többi lenyitható.
     const res = await modal({
       title: 'A Közút által kijelölt útvonal',
-      text: 'Másolja ide az engedélyben szereplő szakaszlistát.\n'
-        + 'Soronként egy szakasz: útszám, majd a kezdő és a vég km szelvény.\n\n'
-        + '   51     179 -> 159 km\n'
-        + '   M44     44 ->  57 km\n\n'
-        + 'A szelvény km+m alakban is jöhet: „813 7+371 -> 8+89 km”.\n\n'
-        + 'Az induló és a célállomás sorát kihagyom. Ha két szakasz között '
-        + 'átvezető út szerepel (pl. „Tata - 8139. sz. út - Komárom”), azon vezetem át. '
-        + 'A belterületi utcasorokat („Mór, Ipar u. - Mester u.”) is felismerem — '
-        + 'ezeket bekapcsolt online kiegészítéssel rajzolom meg.',
-      fields: [{ name: 'szoveg', label: 'Szakaszok', type: 'textarea', rows: 8, value: '' }],
+      text: 'Másolja ide a szakaszlistát — soronként egy szakasz.',
+      fields: [{
+        name: 'szoveg',
+        label: 'Szakaszok',
+        type: 'textarea',
+        rows: 5,
+        value: '',
+        placeholder: '51 179 -> 159 km\nM44 44 -> 57 km',
+      }],
+      reszletek: {
+        cim: 'Milyen sorokat ismer fel?',
+        szoveg: 'Szakasz: útszám, kezdő és vég km szelvény.\n'
+          + '    51 179 -> 159 km\n'
+          + '    M44 44 -> 57 km\n'
+          + 'A szelvény km+m alakban is jöhet: 813 7+371 -> 8+89 km.\n\n'
+          + 'Az induló és a célállomás sorát kihagyom.\n'
+          + 'Átvezető út (pl. „Tata - 8139. sz. út - Komárom”): azon vezetem át.\n'
+          + 'Belterületi utcasor (pl. „Mór, Ipar u. - Mester u.”): bekapcsolt '
+          + 'online kiegészítéssel rajzolom meg.',
+      },
       okText: 'Beolvasás',
     });
     if (!res || !res.szoveg) return;

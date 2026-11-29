@@ -477,7 +477,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .modal-sheet {
   width: 100%;
   max-width: 520px;
+  /* dvh: felugró billentyűzetnél is a LÁTHATÓ magassághoz igazodik */
   max-height: 88vh;
+  max-height: 88dvh;
   overflow: auto;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -490,6 +492,28 @@ button, input, select, textarea { font: inherit; color: inherit; }
 /* pre-line: a több lépésből álló leírások sortörései megmaradnak */
 .modal-text { color: var(--muted); margin: 0 0 14px; white-space: pre-line; }
 .modal-form { display: flex; flex-direction: column; gap: 12px; }
+/* lenyitható magyarázat: telefonon a billentyűzet mellett is marad hely */
+.modal-reszletek { border: 1px solid var(--border); border-radius: 12px; padding: 8px 12px; }
+.modal-reszletek > summary {
+  cursor: pointer;
+  font-size: 13.5px;
+  color: var(--muted);
+  min-height: 24px;
+  list-style-position: inside;
+}
+.modal-reszletek[open] > summary { margin-bottom: 8px; }
+.modal-reszletek .modal-text { margin: 0; font-size: 13px; }
+
+/* Felugró billentyűzet mellett alig marad magasság: minden tömörebb lesz,
+   hogy a mező és a gombok is elférjenek. */
+@media (max-height: 480px) {
+  .modal-sheet { padding: 12px 14px calc(12px + var(--safe-b)); }
+  .modal-title { margin-bottom: 8px; font-size: 16px; }
+  .modal-text { margin-bottom: 8px; font-size: 13px; }
+  .modal-form { gap: 8px; }
+  .modal-form textarea { max-height: 92px; }
+  .modal-actions { bottom: calc(-12px - var(--safe-b)); padding-bottom: calc(12px + var(--safe-b)); }
+}
 .field { display: flex; flex-direction: column; gap: 5px; }
 .field-label { font-size: 12.5px; color: var(--muted); }
 .field-hint { font-size: 11.5px; color: var(--muted); }
@@ -553,7 +577,19 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .road-reszlet .meta-key { font-size: 11.5px; }
 .road-reszlet .meta-val { font-size: 12.5px; }
 
-.modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 6px; }
+/* A gombsor az ablak aljára tapad: hosszú tartalomnál (és felugró
+   billentyűzet mellett) is elérhető marad, nem kell hozzá görgetni. */
+.modal-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 6px;
+  position: sticky;
+  bottom: calc(-18px - var(--safe-b));
+  z-index: 1;
+  background: var(--surface);
+  padding: 8px 0 calc(18px + var(--safe-b));
+}
 .modal-actions .btn { min-width: 96px; }
 /* a törlés a bal szélre kerül, jó messze a mentéstől */
 .modal-actions .modal-extra { margin-right: auto; }
@@ -2309,12 +2345,23 @@ function toast(message, kind = 'info') {
  * Visszatérés: értékobjektum; null ha megszakították; az `extra.value`
  * sztring, ha a külön műveletet választották.
  */
-function modal({ title, fields = [], okText = 'Mentés', cancelText = 'Mégse', text, extra = null }) {
+function modal({
+  title, fields = [], okText = 'Mentés', cancelText = 'Mégse', text, extra = null, reszletek = null,
+}) {
   return new Promise((resolve) => {
     const inputs = {};
     const form = el('form', { class: 'modal-form' });
 
     if (text) form.appendChild(el('p', { class: 'modal-text', text }));
+    // Hosszabb magyarázat lenyitható dobozban: telefonon a felugró
+    // billentyűzet mellett nem marad hely a bevitelnek, ha minden kilátszik.
+    if (reszletek && reszletek.szoveg) {
+      const box = el('details', { class: 'modal-reszletek' }, [
+        el('summary', { text: reszletek.cim || 'Részletek, példák' }),
+        el('p', { class: 'modal-text', text: reszletek.szoveg }),
+      ]);
+      form.appendChild(box);
+    }
 
     for (const f of fields) {
       const id = 'f-' + f.name;
@@ -2419,6 +2466,15 @@ function modal({ title, fields = [], okText = 'Mentés', cancelText = 'Mégse', 
     });
 
     document.body.appendChild(back);
+    // A felugró billentyűzet elfedheti a mezőt: minden beviteli mezőt
+    // a látható területre görgetünk, amikor rákerül a fókusz.
+    for (const node of Object.values(inputs)) {
+      node.addEventListener('focus', () => {
+        setTimeout(() => {
+          try { node.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (_) {}
+        }, 250);
+      });
+    }
     const first = Object.values(inputs)[0];
     if (first) setTimeout(() => first.focus(), 50);
     else setTimeout(() => ok.focus(), 50);
@@ -12778,18 +12834,30 @@ class TrackEditor {
         + 'és próbálja újra.', 'error');
       return;
     }
+    // Telefonon a felugró billentyűzet elfedi a mezőt, ha hosszú a leírás:
+    // ezért csak egy sor marad kint, a többi lenyitható.
     const res = await modal({
       title: 'A Közút által kijelölt útvonal',
-      text: 'Másolja ide az engedélyben szereplő szakaszlistát.\n'
-        + 'Soronként egy szakasz: útszám, majd a kezdő és a vég km szelvény.\n\n'
-        + '   51     179 -> 159 km\n'
-        + '   M44     44 ->  57 km\n\n'
-        + 'A szelvény km+m alakban is jöhet: „813 7+371 -> 8+89 km”.\n\n'
-        + 'Az induló és a célállomás sorát kihagyom. Ha két szakasz között '
-        + 'átvezető út szerepel (pl. „Tata - 8139. sz. út - Komárom”), azon vezetem át. '
-        + 'A belterületi utcasorokat („Mór, Ipar u. - Mester u.”) is felismerem — '
-        + 'ezeket bekapcsolt online kiegészítéssel rajzolom meg.',
-      fields: [{ name: 'szoveg', label: 'Szakaszok', type: 'textarea', rows: 8, value: '' }],
+      text: 'Másolja ide a szakaszlistát — soronként egy szakasz.',
+      fields: [{
+        name: 'szoveg',
+        label: 'Szakaszok',
+        type: 'textarea',
+        rows: 5,
+        value: '',
+        placeholder: '51 179 -> 159 km\nM44 44 -> 57 km',
+      }],
+      reszletek: {
+        cim: 'Milyen sorokat ismer fel?',
+        szoveg: 'Szakasz: útszám, kezdő és vég km szelvény.\n'
+          + '    51 179 -> 159 km\n'
+          + '    M44 44 -> 57 km\n'
+          + 'A szelvény km+m alakban is jöhet: 813 7+371 -> 8+89 km.\n\n'
+          + 'Az induló és a célállomás sorát kihagyom.\n'
+          + 'Átvezető út (pl. „Tata - 8139. sz. út - Komárom”): azon vezetem át.\n'
+          + 'Belterületi utcasor (pl. „Mór, Ipar u. - Mester u.”): bekapcsolt '
+          + 'online kiegészítéssel rajzolom meg.',
+      },
       okText: 'Beolvasás',
     });
     if (!res || !res.szoveg) return;

@@ -38,12 +38,23 @@ export function toast(message, kind = 'info') {
  * Visszatérés: értékobjektum; null ha megszakították; az `extra.value`
  * sztring, ha a külön műveletet választották.
  */
-export function modal({ title, fields = [], okText = 'Mentés', cancelText = 'Mégse', text, extra = null }) {
+export function modal({
+  title, fields = [], okText = 'Mentés', cancelText = 'Mégse', text, extra = null, reszletek = null,
+}) {
   return new Promise((resolve) => {
     const inputs = {};
     const form = el('form', { class: 'modal-form' });
 
     if (text) form.appendChild(el('p', { class: 'modal-text', text }));
+    // Hosszabb magyarázat lenyitható dobozban: telefonon a felugró
+    // billentyűzet mellett nem marad hely a bevitelnek, ha minden kilátszik.
+    if (reszletek && reszletek.szoveg) {
+      const box = el('details', { class: 'modal-reszletek' }, [
+        el('summary', { text: reszletek.cim || 'Részletek, példák' }),
+        el('p', { class: 'modal-text', text: reszletek.szoveg }),
+      ]);
+      form.appendChild(box);
+    }
 
     for (const f of fields) {
       const id = 'f-' + f.name;
@@ -148,6 +159,15 @@ export function modal({ title, fields = [], okText = 'Mentés', cancelText = 'M�
     });
 
     document.body.appendChild(back);
+    // A felugró billentyűzet elfedheti a mezőt: minden beviteli mezőt
+    // a látható területre görgetünk, amikor rákerül a fókusz.
+    for (const node of Object.values(inputs)) {
+      node.addEventListener('focus', () => {
+        setTimeout(() => {
+          try { node.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (_) {}
+        }, 250);
+      });
+    }
     const first = Object.values(inputs)[0];
     if (first) setTimeout(() => first.focus(), 50);
     else setTimeout(() => ok.focus(), 50);
