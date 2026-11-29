@@ -29,9 +29,22 @@ A 8099-es porton az alkalmazás saját könyvtára van kiszolgálva
   azonnal látszania kell a térképen. (Ez a hiba fordult elő élesben: minden
   koppintás végigvárta az összes hálózati időkorlátot, és úgy tűnt, mintha a
   rajzolás nem csinálna semmit.)
+- **`smoke-gesztus.mjs`** — térképmozdulatok: csippentés, tolás két ujjal, az
+  egyik ujj felemelése (itt ugrott el a térkép), húzás, koppintás.
+- **`smoke-csippentes.mjs`** — ugyanaz VALÓDI érintéssel (a böngésző
+  érintéskezelésén át), a bejárás térképén és a szerkesztőben is.
+- **`smoke-billentyuzet.mjs`** — beviteli ablakok 330 képpontos képernyőn:
+  a mezőnek és a gomboknak a billentyűzet mellett is elérhetőnek kell lennie.
+- **`smoke-utcas.mjs`** — belterületi, utcás átvezetés a Közút listájából:
+  figyelmeztetés online nélkül, megrajzolás online-nal, hiányzó utcanév.
+- **`smoke-utca-tartalek.mjs`** — az OpenStreetMap-kiszolgálók lépcsőzetes
+  indítása és a hibaokok (hálózat nélkül fut).
+- **`smoke-potlas.mjs`** — a kézzel megrajzolt átvezetés beillesztése a Közút
+  útvonalába, az egyenes helyére.
 - **`dbg-rajzol.mjs`** — a Közút-lista beolvasásának mind a négy kimenetele:
   online nélkül, kézi rajzolással, online kiegészítéssel, és néma OSM-mel.
-  Mindegyik esetben meg kell születnie a megrajzolt útvonalnak.
+- **`dbg-nagyitas-sebesseg.mjs`** — hány rajzolás és mennyi idő egy nagyítás
+  több ezer pontos útvonalon (`node dbg-nagyitas-sebesseg.mjs 6000`).
 
 ## Beállítások, amiket a próbák használnak
 

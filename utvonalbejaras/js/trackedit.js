@@ -706,6 +706,8 @@ export class TrackEditor {
       toast('Legalább két pont kell a szakaszhoz.', 'error');
       return;
     }
+    // hiányzó belterületi átvezetés pótlása: a Közút útvonalába illesztjük
+    if (this.potlas && await this.potlasBeillesztes(pts)) return;
     const res = await modal({
       title: 'Tervezett szakasz mentése',
       text: `${pts.length} pont · ${formatDistance(trackLength(pts))}`,
@@ -731,6 +733,51 @@ export class TrackEditor {
     this.draw();
     this.renderPanel();
     toast('Szakasz mentve. Rajzolhat továbbit, vagy válasszon másik módot.');
+  }
+
+  /**
+   * A kézzel megrajzolt belterületi átvezetés beillesztése a Közút
+   * útvonalába, a két szakasz közötti egyenes helyére. Igazzal tér vissza,
+   * ha megtörtént (ilyenkor nem keletkezik külön szakasz).
+   */
+  async potlasBeillesztes(pts) {
+    const p = this.potlas;
+    const cel = this.drawn.find((d) => d.id === p.szakaszId);
+    if (!cel || !Array.isArray(cel.pts)) { this.potlas = null; return false; }
+
+    const azonos = (a, b) => a && b && a.lat === b.lat && a.lon === b.lon;
+    const hol = cel.pts.findIndex((q) => azonos(q, p.hol));
+    if (hol < 0) { this.potlas = null; return false; }
+
+    // a rajz iránya mindegy: ahhoz a véghez igazítjuk, amelyik közelebb van
+    const tav = (a, b) => Math.hypot((a.lat - b.lat) * 111320, (a.lon - b.lon) * 74000);
+    const sor = tav(pts[0], p.hol) <= tav(pts[pts.length - 1], p.hol) ? pts : [...pts].reverse();
+
+    const ok = await modal({
+      title: 'Beillesztem a Közút útvonalába?',
+      text: `${p.nev || 'Belterületi átvezetés'}\n`
+        + `${sor.length} pont · ${formatDistance(trackLength(sor))}\n\n`
+        + 'A megrajzolt vonal a két szelvényezett szakasz közötti egyenes '
+        + 'helyére kerül. Ha inkább külön szakaszként mentené, válassza a '
+        + '„Külön szakaszként” lehetőséget.',
+      okText: 'Beillesztem',
+      cancelText: 'Mégse',
+      extra: { text: 'Külön szakaszként', value: 'kulon', danger: false },
+    });
+    if (!ok) return true;                       // mégse: a rajz marad, ahogy volt
+    if (ok === 'kulon') { this.potlas = null; return false; }
+
+    const tiszta = sor.map((q) => ({ lat: q.lat, lon: q.lon, kezi: true }));
+    cel.pts.splice(hol + 1, 0, ...tiszta);
+    this.potlas = null;
+    this.draft = { pts: [] };
+    await this.onApply({ drawn: this.drawn });
+    this.dirty = true;
+    this.setMode('view', { quiet: true });
+    this.draw();
+    this.renderPanel();
+    toast(`Beillesztve a Közút útvonalába: ${formatDistance(trackLength(sor))}.`);
+    return true;
   }
 
   /**
@@ -845,8 +892,9 @@ export class TrackEditor {
     if (!dontes) return;
 
     const utonHossz = ki.reszek.reduce((sum, r) => sum + r.hossz, 0);
+    const szakaszId = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     this.drawn.push({
-      id: 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      id: szakaszId,
       name: 'Közút által kijelölt útvonal',
       note: ki.reszek.map((r) => `${r.ut} ${kmSzoveg(r.tol)}–${kmSzoveg(r.ig)} km`).join(', '),
       pts: ki.pts,
@@ -860,12 +908,19 @@ export class TrackEditor {
       // A hiányzó belterületi rész: odanagyítunk és rajzolásra kapcsolunk.
       // Az úthoz illesztést kikapcsoljuk: ezek az utcák nincsenek benne az
       // országos adatban, az illesztés csak elrángatná a koppintásokat.
+      // A kész rajzot a Közút útvonalába illesztjük, az egyenes helyére.
+      this.potlas = {
+        szakaszId,
+        hol: ide.hol || ide,
+        hova: ide.hova || null,
+        nev: [ide.telepules, (ide.nevek || []).join(' → ')].filter(Boolean).join(': '),
+      };
       this.setMode('draw', { quiet: true });
       this.roadSnap = false;
-      this.centerOn(ide.lat, ide.lon, 1500);
+      this.centerOn(this.potlas.hol.lat, this.potlas.hol.lon, 1500);
       this.renderPanel();
-      toast('Itt hiányzik a belterületi átvezetés — koppintson sorban az utcákra. '
-        + 'Az úthoz illesztést kikapcsoltam.');
+      toast('Itt hiányzik a belterületi átvezetés — koppintson sorban az utcákra, '
+        + 'majd „Kész”. Az egyenes helyére illesztem be.');
       return;
     }
     this.setMode('view', { quiet: true });
@@ -965,7 +1020,7 @@ export class TrackEditor {
     });
     if (ok === 'online') return 'online';
     // kézi rajzolás: az útvonal megrajzolása után a hiányzó részre ugrunk
-    if (ok === 'kezzel') { this.kezzelIde = kezzel.hol; return true; }
+    if (ok === 'kezzel') { this.kezzelIde = kezzel; return true; }
     return ok ? true : null;
   }
 

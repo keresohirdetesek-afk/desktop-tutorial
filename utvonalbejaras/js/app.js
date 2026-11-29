@@ -1829,7 +1829,9 @@ async function openTrackEditor() {
             telepules: r.utcak.telepules,
             nevek: r.utcak.nevek,
             ut: r.ut,
+            // a hiányzó átvezetés két vége: ide lehet utólag kézzel rajzolni
             hol: honnan,
+            hova,
             megrajzolva: false,
             hossz: 0,
             talalt: [],

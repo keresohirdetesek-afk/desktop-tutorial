@@ -24,7 +24,8 @@ const UTCA_OVERPASS = [
   'https://overpass.private.coffee/api/interpreter',
   'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
 ];
-const IDOKORLAT_MS = 20000;      // mobilneten a 12 másodperc kevés volt
+const IDOKORLAT_MS = 12000;      // ennyi után a kiszolgáló úgyis túlterhelt
+const LEPCSO_MS = 2500;          // ennyi várakozás után indul a következő kiszolgáló
 const MIN_SUGAR = 1200;          // ekkora körben mindenképpen keresünk
 const MAX_SUGAR = 6000;          // ennél nagyobb kört nem kérdezünk le
 const KERULO_SZOROZO = 6;        // ennél hosszabb út nem lehet az átvezetés
@@ -135,21 +136,46 @@ async function egyKerdes(url, query) {
 const utcaNemaIg = new Map();
 const UTCA_SZUNET_MS = 120000;
 
+const hostNev = (url) => { try { return new URL(url).hostname; } catch (_) { return url; } };
+
+/**
+ * Lekérdezés lépcsőzetes indítással: az elsőt rögtön elküldjük, és ha pár
+ * másodperc alatt nem jön válasz, a következőt is — nem egymás után
+ * végigvárva. Az első használható válasz nyer.
+ *
+ * Egymás utáni próbálgatással négy néma kiszolgáló négyszer húsz
+ * másodpercet jelentett; így a leggyorsabb válasz ideje a mérvadó.
+ * @returns {{data?: object, miert?: string}}
+ */
 async function overpassKerdes(query) {
-  const okok = [];
-  let voltProba = false;
-  for (const url of overpassUrlak()) {
-    let host = url;
-    try { host = new URL(url).hostname; } catch (_) { /* marad a teljes cím */ }
-    const pihen = utcaNemaIg.get(url);
-    if (pihen > Date.now()) { okok.push(`${host}: az előbb sem válaszolt`); continue; }
-    voltProba = true;
-    const r = await egyKerdes(url, query);
-    if (r.ok) { utcaNemaIg.delete(url); return { data: r.data }; }
-    utcaNemaIg.set(url, Date.now() + UTCA_SZUNET_MS);
-    okok.push(`${host}: ${r.miert}`);
-  }
-  return { miert: okok.join('; '), nemProbaltuk: !voltProba };
+  const urlak = overpassUrlak().filter((u) => !(utcaNemaIg.get(u) > Date.now()));
+  const pihenok = overpassUrlak().filter((u) => utcaNemaIg.get(u) > Date.now());
+  const okok = pihenok.map((u) => `${hostNev(u)}: az előbb sem válaszolt`);
+  if (!urlak.length) return { miert: okok.join('; '), nemProbaltuk: true };
+
+  return new Promise((resolve) => {
+    let kesz = false;
+    let hatra = urlak.length;
+    const idozitok = [];
+    const vege = (v) => {
+      if (kesz) return;
+      kesz = true;
+      for (const t of idozitok) clearTimeout(t);
+      resolve(v);
+    };
+    urlak.forEach((url, i) => {
+      idozitok.push(setTimeout(async () => {
+        if (kesz) return;
+        const r = await egyKerdes(url, query);
+        if (kesz) return;
+        if (r.ok) { utcaNemaIg.delete(url); vege({ data: r.data }); return; }
+        utcaNemaIg.set(url, Date.now() + UTCA_SZUNET_MS);
+        okok.push(`${hostNev(url)}: ${r.miert}`);
+        hatra -= 1;
+        if (hatra <= 0) vege({ miert: okok.join('; ') });
+      }, i * LEPCSO_MS));
+    });
+  });
 }
 
 /* ------------------------------------------------------------- út */
@@ -282,14 +308,14 @@ export async function utcaVonal(atvezetes, honnan, hova) {
   // Először CSAK a megnevezett utcákat kérjük le (névszűrővel): a válasz így
   // pár kilobájt. A település összes utcája több megabájt is lehet, ami
   // mobilneten rendre időtúllépéssel végződött.
-  let valasz = await overpassKerdes(`[out:json][timeout:25];
+  let valasz = await overpassKerdes(`[out:json][timeout:15];
 way(around:${hely})[highway][name~"${nevSzuro(nevek)}",i];
 out geom;`);
 
   // Ha a szűrő nem talált semmit (pl. ékezet- vagy névforma-eltérés),
   // egyszer megpróbáljuk a teljes listát is.
   if (valasz.data && !valasz.data.elements.length) {
-    const teljes = await overpassKerdes(`[out:json][timeout:25];
+    const teljes = await overpassKerdes(`[out:json][timeout:15];
 way(around:${hely})[highway][name];
 out geom;`);
     if (teljes.data) valasz = teljes;
