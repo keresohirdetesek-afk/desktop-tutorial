@@ -819,6 +819,83 @@ function atvezetoVonal(net, honnan, hova, utszamok, maxTav = 4000) {
   return null;
 }
 
+/** Egy út vonala két szelvényérték (méter) között, a megadott irányban. */
+function szakaszVonalKm(net, ri, kmTol, kmIg) {
+  const lo = Math.min(kmTol, kmIg);
+  const hi = Math.max(kmTol, kmIg);
+  const arr = [];
+  for (let i = 0; i < net.segRoad.length; i++) {
+    if (net.segRoad[i] !== ri) continue;
+    const km = net.segKm[i];
+    if (!isFinite(km) || km < lo || km > hi) continue;
+    arr.push(i);
+  }
+  if (!arr.length) return [];
+  arr.sort((x, y) => net.segKm[x] - net.segKm[y]);
+  const pts = arr.map((i) => ({ lat: net.aLat[i], lon: net.aLon[i] }));
+  const utolso = arr[arr.length - 1];
+  pts.push({ lat: net.bLat[utolso], lon: net.bLon[utolso] });
+  if (kmTol > kmIg) pts.reverse();
+  return pts;
+}
+
+/**
+ * Átvezetés a két szakasz SAJÁT útjain, a csomópontig.
+ *
+ * A szelvényadatban nincsenek csomópontok: az egyik út a szelvényénél
+ * véget ér, a másik máshol kezdődik, és eddig egyenes kötötte össze a
+ * kettőt — a térképen ez levágta a kanyart. Itt megkeressük, hol kerül
+ * egymáshoz legközelebb a két út, és odáig az utakon megyünk végig.
+ *
+ * @returns {Array<{lat:number, lon:number}>|null}
+ */
+function csomopontVonal(net, honnan, hova, utA, utB, maxCsomo = 450) {
+  const ra = utIndexe(net, utA);
+  const rb = utIndexe(net, utB);
+  if (ra < 0 || rb < 0 || ra === rb) return null;
+
+  const legvonal = metersBetween(honnan.lat, honnan.lon, hova.lat, hova.lon);
+  const kozep = { lat: (honnan.lat + hova.lat) / 2, lon: (honnan.lon + hova.lon) / 2 };
+  const sugar = Math.max(2000, legvonal * 2);
+
+  // a két út pontjai a hézag környékén (messzebb nem keresünk csomópontot)
+  const pontok = (ri) => {
+    const ki = [];
+    for (let i = 0; i < net.segRoad.length; i++) {
+      if (net.segRoad[i] !== ri || !isFinite(net.segKm[i])) continue;
+      if (metersBetween(kozep.lat, kozep.lon, net.aLat[i], net.aLon[i]) > sugar) continue;
+      ki.push({ lat: net.aLat[i], lon: net.aLon[i], km: net.segKm[i] });
+    }
+    return ki;
+  };
+  const A = pontok(ra);
+  const B = pontok(rb);
+  if (!A.length || !B.length) return null;
+
+  let best = null;
+  for (const a of A) {
+    for (const b of B) {
+      const d = metersBetween(a.lat, a.lon, b.lat, b.lon);
+      if (!best || d < best.d) best = { d, a, b };
+    }
+  }
+  if (!best || best.d > maxCsomo) return null;        // nem találkozik a két út
+
+  // A vonalat közvetlenül a szelvényértékekből építjük. (Visszakereséssel
+  // nem lehet: a csomópont közelében a másik út kerülhet közelebb, és
+  // akkor azt az utat kapnánk vissza.)
+  const aEleje = legkozelebbiSzelvenyen(net, ra, honnan);
+  const bVege = legkozelebbiSzelvenyen(net, rb, hova);
+  if (!aEleje || !bVege) return null;
+  const egyik = szakaszVonalKm(net, ra, aEleje.km, best.a.km);
+  const masik = szakaszVonalKm(net, rb, best.b.km, bVege.km);
+  const pts = [...egyik, ...masik];
+  if (pts.length < 2) return null;
+  // józansági próba: a kerülő nem lehet sokszorosa a légvonalnak
+  if (trackLengthOf(pts) > Math.max(1200, legvonal * 4)) return null;
+  return pts;
+}
+
 /**
  * Nyomvonal a szakaszlistából, a betöltött úthálózat alapján.
  *
@@ -902,6 +979,7 @@ export function utvonalSzelvenyekbol(net, szakaszok) {
   const hiany = [];
   if (!net || !net.count) return { pts, reszek, hiany };
 
+  let elozoUt = null;           // az előző szakasz útszáma (a csomóponthoz)
   for (const sz of szakaszok) {
     const ri = utIndexe(net, sz.ut);
     if (ri < 0) {
@@ -966,10 +1044,29 @@ export function utvonalSzelvenyekbol(net, szakaszok) {
         });
       }
     }
+    // Ha maradt hézag, a két szakasz SAJÁT útjain vezetünk át a csomópontig.
+    // Enélkül egy egyenes vágná le a kanyart a térképen.
+    let csomopont = false;
+    if (!atvezetve && ugras > 250 && pts.length && elozoUt) {
+      const vonal = csomopontVonal(net, pts[pts.length - 1], resz[0], elozoUt, sz.ut);
+      if (vonal && vonal.length > 1) {
+        pts.push(...vonal);
+        csomopont = true;
+        ugras = Math.round(metersBetween(
+          vonal[vonal.length - 1].lat, vonal[vonal.length - 1].lon,
+          resz[0].lat, resz[0].lon
+        ));
+        reszek.push({
+          ut: `${elozoUt} → ${sz.ut}`, tol: null, ig: null, atvezetes: true, csomopont: true,
+          pontok: vonal.length, hossz: trackLengthOf(vonal), ugras: 0,
+        });
+      }
+    }
     // kezdet: hányadik pontnál kezdődik ez a szakasz a teljes vonalban —
     // ide fűzhető be utólag a belterületi (utcás) átvezetés
-    reszek.push({ ...sz, pontok: resz.length, hossz, ugras, atvezetve, kezdet: pts.length });
+    reszek.push({ ...sz, pontok: resz.length, hossz, ugras, atvezetve, csomopont, kezdet: pts.length });
     pts.push(...resz);
+    elozoUt = sz.ut;
   }
   return { pts, reszek, hiany };
 }

@@ -19,6 +19,7 @@ node dbg-rajzol.mjs
 | `csempeszerver.mjs` | 8097 | üres térképcsempék (nem kell valódi térkép a próbákhoz) |
 | `overpassserver.mjs` | 8096 | OpenStreetMap-utánzat: a 81-es út kilométerkövei és a móri utcalánc |
 | `nemaszerver.mjs` | 8093 | elfogadja a kapcsolatot, de **soha nem válaszol** — a túlterhelt nyilvános kiszolgálót utánozza |
+| `osrmszerver.mjs` | 8098 | OSRM-utánzat: útvonaltervezés és útra illesztés (sűrített, oldalra tolt vonal) |
 
 A 8099-es porton az alkalmazás saját könyvtára van kiszolgálva
 (`python3 -m http.server`).
@@ -41,6 +42,8 @@ A 8099-es porton az alkalmazás saját könyvtára van kiszolgálva
   indítása és a hibaokok (hálózat nélkül fut).
 - **`smoke-potlas.mjs`** — a kézzel megrajzolt átvezetés beillesztése a Közút
   útvonalába, az egyenes helyére.
+- **`smoke-utra-illesztes.mjs`** — a szelvények szerinti (kilométerenként egy
+  pontos) vonal ráhúzása a valódi úthálózatra, és a visszavonás.
 - **`dbg-rajzol.mjs`** — a Közút-lista beolvasásának mind a négy kimenetele:
   online nélkül, kézi rajzolással, online kiegészítéssel, és néma OSM-mel.
 - **`dbg-nagyitas-sebesseg.mjs`** — hány rajzolás és mennyi idő egy nagyítás

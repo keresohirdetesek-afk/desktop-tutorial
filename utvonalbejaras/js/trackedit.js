@@ -201,6 +201,7 @@ export class TrackEditor {
     });
     $('#trackedit-drawn-delete', this.root).addEventListener('click', () => this.deleteDrawn());
     $('#trackedit-drawn-rename', this.root).addEventListener('click', () => this.renameDrawn());
+    $('#trackedit-drawn-illeszt', this.root).addEventListener('click', () => this.illesztUtra());
 
     for (const id of ['#trackedit-from', '#trackedit-to']) {
       $(id, this.root).addEventListener('input', (e) => {
@@ -733,6 +734,82 @@ export class TrackEditor {
     this.draw();
     this.renderPanel();
     toast('Szakasz mentve. Rajzolhat továbbit, vagy válasszon másik módot.');
+  }
+
+  /**
+   * A kijelölt szakasz ráillesztése a valódi úthálózatra.
+   *
+   * Az országos szelvényadatban kilométerenként van egy pont, ezért a vonal
+   * kanyarban és csomópontnál levágja a kanyart. Nyílt térképadatból (OSM)
+   * ráhúzzuk a tényleges útvonalra. Az eredetit megtartjuk: visszavonható.
+   */
+  async illesztUtra() {
+    const szakasz = this.drawn.find((s) => s.id === this.selectedDrawn);
+    if (!szakasz || !Array.isArray(szakasz.pts) || szakasz.pts.length < 2) {
+      toast('Előbb jelöljön ki egy tervezett szakaszt.', 'error');
+      return;
+    }
+    // ha már illesztve van, a gomb visszaállít
+    if (szakasz.eredetiPts) {
+      const vissza = await modal({
+        title: 'Visszaállítás',
+        text: 'Ez a szakasz már az úthoz van illesztve. Visszaállítsam az '
+          + 'eredeti, szelvények szerinti vonalat?',
+        okText: 'Visszaállítom',
+      });
+      if (!vissza) return;
+      szakasz.pts = szakasz.eredetiPts;
+      delete szakasz.eredetiPts;
+      await this.onApply({ drawn: this.drawn });
+      this.dirty = true;
+      this.draw();
+      this.renderPanel();
+      toast('Az eredeti vonal visszaállítva.');
+      return;
+    }
+
+    if (!this.road || !this.road.illeszt) { toast('Ez a művelet most nem érhető el.', 'error'); return; }
+    if (this.road.online && !this.road.online.enabled()) {
+      const be = await modal({
+        title: 'Ehhez online kiegészítés kell',
+        text: 'Az országos szelvényadatban kilométerenként van egy pont, ezért '
+          + 'a vonal kanyarban levágja a kanyart. A valódi útvonalat nyílt '
+          + 'térképadatból tudom ráhúzni — ehhez be kell kapcsolni az online '
+          + 'kiegészítést.',
+        okText: 'Bekapcsolom',
+      });
+      if (!be) return;
+      this.road.online.set(true);
+    }
+
+    toast('Illesztés az úthoz… ez eltarthat egy ideig.');
+    const eredeti = szakasz.pts;
+    const res = await this.road.illeszt(eredeti, (arany) => {
+      toast(`Illesztés az úthoz… ${Math.round(arany * 100)}%`);
+    });
+    if (!res || !res.pts || res.pts.length < 2) {
+      toast('Nem sikerült elérni a térképadatot — a vonal változatlan.', 'error');
+      return;
+    }
+    const elterites = Math.round(Math.abs(trackLength(res.pts) - trackLength(eredeti)));
+    const ok = await modal({
+      title: 'Illesztve az úthoz',
+      text: `${res.illesztett}/${res.osszes} adag illeszkedett.\n`
+        + `${eredeti.length} pont helyett ${res.pts.length} pont.\n`
+        + `A hossz ${elterites} méterrel változott.\n\n`
+        + 'A vonal mostantól az utat követi. A forrás nyílt térképadat '
+        + '(OpenStreetMap) — a helyszíni viszonyok döntenek.',
+      okText: 'Megtartom',
+      cancelText: 'Mégse',
+    });
+    if (!ok) return;
+    szakasz.eredetiPts = eredeti;
+    szakasz.pts = res.pts;
+    await this.onApply({ drawn: this.drawn });
+    this.dirty = true;
+    this.draw();
+    this.renderPanel();
+    toast('Kész: a vonal az utat követi.');
   }
 
   /**

@@ -142,4 +142,49 @@ export async function routeOnline(from, to) {
   return mid;
 }
 
+/**
+ * Egy durva pontsor ráillesztése a valódi úthálózatra (OSRM „match”).
+ *
+ * Miért kell: az országos szelvényadatban kilométerenként van egy pont, a
+ * köztük lévő vonal egyenes. Egyenes úton ez nem látszik, kanyarban és
+ * csomópontnál viszont levágja a kanyart. Az illesztés a megadott pontokra
+ * ráhúzza a tényleges útvonalat, így a vonal az utat követi.
+ *
+ * Ami nem sikerül, az marad az eredeti pontokkal — félig illesztett vonal
+ * is jobb, mint a semmi, de a hívó megtudja, mennyi sikerült.
+ *
+ * @param {Array<{lat:number, lon:number}>} pts
+ * @param {(arany:number) => void} [halad] előrehaladás 0..1
+ * @returns {Promise<{pts:Array, illesztett:number, osszes:number}|null>}
+ */
+export async function illesztOnline(pts, halad) {
+  if (!onlineRouting() || !Array.isArray(pts) || pts.length < 2) return null;
+  const DARAB = 90;              // az OSRM egy kérésben 100 pontot enged
+  const ki = [];
+  let sikeres = 0;
+  let adag = 0;
+  for (let i = 0; i < pts.length - 1; i += DARAB - 1) {
+    const resz = pts.slice(i, i + DARAB);
+    if (resz.length < 2) break;
+    adag += 1;
+    const coords = resz.map(coord).join(';');
+    // a szelvénykövek pár tíz méterre is lehetnek az úttengelytől
+    const sugarak = resz.map(() => 60).join(';');
+    const data = await ask((alap) => `${alap}/match/v1/driving/${coords}`
+      + `?overview=full&geometries=geojson&radiuses=${sugarak}&gaps=ignore&tidy=false`);
+    const m = data && data.matchings && data.matchings[0];
+    const vonal = m && m.geometry && m.geometry.coordinates;
+    if (Array.isArray(vonal) && vonal.length > 1) {
+      for (const c of vonal) ki.push({ lat: c[1], lon: c[0], illesztett: true });
+      sikeres += 1;
+    } else {
+      // ez az adag nem ment: maradjanak az eredeti pontjai
+      for (const q of resz) ki.push({ lat: q.lat, lon: q.lon });
+    }
+    if (halad) halad(Math.min(1, (i + DARAB) / pts.length));
+  }
+  if (!ki.length) return null;
+  return { pts: ki, illesztett: sikeres, osszes: adag };
+}
+
 export const ROUTER_HOST = 'router.project-osrm.org';

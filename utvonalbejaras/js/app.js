@@ -24,7 +24,7 @@ import {
   parseKijeloltUtvonal, utvonalSzelvenyekbol, utvonalEgyUton,
 } from './uthalozat.js';
 import { eovToWgs84, formatEov } from './eov.js';
-import { onlineRouting, setOnlineRouting, snapOnline, routeOnline } from './utvonalterv.js';
+import { onlineRouting, setOnlineRouting, snapOnline, routeOnline, illesztOnline } from './utvonalterv.js';
 import { lookupOsm } from './utadat.js';
 import { utcaVonal } from './utcak.js';
 import { buildReport } from './report.js';
@@ -1758,6 +1758,8 @@ async function openTrackEditor() {
       },
       // tud-e egyáltalán útvonalat tervezni a mostani forrás
       routeReady: () => !!roadNet || onlineRouting(),
+      // durva (szelvények szerinti) vonal ráillesztése a valódi úthálózatra
+      illeszt: (pts, halad) => illesztOnline(pts, halad),
       /**
        * A Közút által kijelölt útvonal (útszám + szelvénytartomány lista)
        * kirajzolása a betöltött úthálózatból.
