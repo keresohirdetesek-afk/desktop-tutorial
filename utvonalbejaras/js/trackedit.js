@@ -62,6 +62,8 @@ export class TrackEditor {
       onHover: (p) => this.onHover(p),
       doubleTap: false,   // itt a koppintás kijelöl / csúcsot rak le
     });
+    // a nézet kívülről is olvasható: a mozdulatok próbái ezt mérik
+    window.__ubEditorView = this.mapView;
     // egérrel más a szöveg („kattintson”), mint ujjal („koppintson”)
     this.mouse = !!(window.matchMedia && window.matchMedia('(pointer: fine)').matches);
     this._bind();

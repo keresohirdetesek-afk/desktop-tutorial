@@ -315,9 +315,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
   display: block;
   /* pan-y: egy ujjal föl-le továbbra is az oldal görög, két ujjal viszont
      a térkép nagyítható; nagyítás után (.zoomed) a vászon mozgatható */
-  touch-action: pan-y;
+  /* A térkép maga kezeli az ujjakat: csippentés, húzás. Ha a böngészőnek
+     hagynánk a kétujjas mozdulatot (pan-y), az közben elvehetné a gesztust,
+     és a nagyítás akadozna. Az oldal a térképen kívül görgethető. */
+  touch-action: none;
 }
-#track-canvas.zoomed { touch-action: none; }
 
 /* nagyítógombok a térképvásznak sarkában */
 .map-zoom {
@@ -3140,6 +3142,19 @@ class MapView {
     this.drawFn();
   }
 
+  /**
+   * Újrarajzolás a következő képkockára ütemezve. Mozdulat közben percenként
+   * több száz esemény érkezhet; ha mindegyikre rajzolnánk, a több ezer pontos
+   * útvonalnál a kép elmarad az ujjtól.
+   */
+  rajzolKeson() {
+    if (this.rajzKeres) return;
+    this.rajzKeres = requestAnimationFrame(() => {
+      this.rajzKeres = 0;
+      this.drawFn();
+    });
+  }
+
   changed() {
     // nagyított térképen az egyujjas húzás a térképet mozgatja, ezért ilyenkor
     // a böngésző saját görgetését ki kell kapcsolni a vásznon
@@ -3231,7 +3246,7 @@ class MapView {
       this.view.tx = mid.x - (this.pinch.mid.x - v.tx) * arany;
       this.view.ty = mid.y - (this.pinch.mid.y - v.ty) * arany;
       this.changed();
-      this.drawFn();
+      this.rajzolKeson();
       if (this.onPan) this.onPan();
       return;
     }
@@ -3244,7 +3259,7 @@ class MapView {
       this.view.tx = this.startView.tx + dx;
       this.view.ty = this.startView.ty + dy;
       if (this.onPan) this.onPan();
-      this.drawFn();
+      this.rajzolKeson();
     }
   }
 
@@ -12151,6 +12166,8 @@ class TrackEditor {
       onHover: (p) => this.onHover(p),
       doubleTap: false,   // itt a koppintás kijelöl / csúcsot rak le
     });
+    // a nézet kívülről is olvasható: a mozdulatok próbái ezt mérik
+    window.__ubEditorView = this.mapView;
     // egérrel más a szöveg („kattintson”), mint ujjal („koppintson”)
     this.mouse = !!(window.matchMedia && window.matchMedia('(pointer: fine)').matches);
     this._bind();
@@ -18192,6 +18209,8 @@ function bind() {
     draw: () => drawTrack(),
     onTap: (p) => trackTap(p),
   });
+  // a térkép nézete kívülről is olvasható: a mozdulatok próbái ezt mérik
+  window.__ubTrackView = trackView;
   $('#track-zoom-in').addEventListener('click', () => trackView.zoomBy(1.6));
   $('#track-zoom-out').addEventListener('click', () => trackView.zoomBy(1 / 1.6));
   $('#track-fit').addEventListener('click', () => trackView.reset());

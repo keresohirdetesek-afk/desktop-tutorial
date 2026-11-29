@@ -302,9 +302,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
   display: block;
   /* pan-y: egy ujjal föl-le továbbra is az oldal görög, két ujjal viszont
      a térkép nagyítható; nagyítás után (.zoomed) a vászon mozgatható */
-  touch-action: pan-y;
+  /* A térkép maga kezeli az ujjakat: csippentés, húzás. Ha a böngészőnek
+     hagynánk a kétujjas mozdulatot (pan-y), az közben elvehetné a gesztust,
+     és a nagyítás akadozna. Az oldal a térképen kívül görgethető. */
+  touch-action: none;
 }
-#track-canvas.zoomed { touch-action: none; }
 
 /* nagyítógombok a térképvásznak sarkában */
 .map-zoom {

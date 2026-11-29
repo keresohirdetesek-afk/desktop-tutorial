@@ -84,6 +84,19 @@ export class MapView {
     this.drawFn();
   }
 
+  /**
+   * Újrarajzolás a következő képkockára ütemezve. Mozdulat közben percenként
+   * több száz esemény érkezhet; ha mindegyikre rajzolnánk, a több ezer pontos
+   * útvonalnál a kép elmarad az ujjtól.
+   */
+  rajzolKeson() {
+    if (this.rajzKeres) return;
+    this.rajzKeres = requestAnimationFrame(() => {
+      this.rajzKeres = 0;
+      this.drawFn();
+    });
+  }
+
   changed() {
     // nagyított térképen az egyujjas húzás a térképet mozgatja, ezért ilyenkor
     // a böngésző saját görgetését ki kell kapcsolni a vásznon
@@ -175,7 +188,7 @@ export class MapView {
       this.view.tx = mid.x - (this.pinch.mid.x - v.tx) * arany;
       this.view.ty = mid.y - (this.pinch.mid.y - v.ty) * arany;
       this.changed();
-      this.drawFn();
+      this.rajzolKeson();
       if (this.onPan) this.onPan();
       return;
     }
@@ -188,7 +201,7 @@ export class MapView {
       this.view.tx = this.startView.tx + dx;
       this.view.ty = this.startView.ty + dy;
       if (this.onPan) this.onPan();
-      this.drawFn();
+      this.rajzolKeson();
     }
   }
 

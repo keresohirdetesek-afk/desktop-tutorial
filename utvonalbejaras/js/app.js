@@ -4624,6 +4624,8 @@ function bind() {
     draw: () => drawTrack(),
     onTap: (p) => trackTap(p),
   });
+  // a térkép nézete kívülről is olvasható: a mozdulatok próbái ezt mérik
+  window.__ubTrackView = trackView;
   $('#track-zoom-in').addEventListener('click', () => trackView.zoomBy(1.6));
   $('#track-zoom-out').addEventListener('click', () => trackView.zoomBy(1 / 1.6));
   $('#track-fit').addEventListener('click', () => trackView.reset());
