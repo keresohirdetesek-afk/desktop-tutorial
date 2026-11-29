@@ -3180,15 +3180,33 @@ class MapView {
   onDown(e) {
     try { this.canvas.setPointerCapture(e.pointerId); } catch (_) {}
     this.pointers.set(e.pointerId, this.local(e));
-    if (this.pointers.size === 2) {
-      const [a, b] = [...this.pointers.values()];
-      this.pinch = { dist: Math.hypot(a.x - b.x, a.y - b.y), k: this.view.k };
-      this.moved = true;
-    } else {
+    if (this.pointers.size >= 2) this.pinchStart();
+    else {
       this.start = this.local(e);
       this.startView = { ...this.view };
       this.moved = false;
     }
+  }
+
+  /**
+   * A csippentés kiindulása: a két ujj távolsága, a felezőpontjuk, és az
+   * AKKORI nézet. Minden mozdulatot ebből számolunk, nem lépésenként —
+   * így nem csúszik el a térkép a mozdulat közben.
+   */
+  pinchStart() {
+    const [a, b] = [...this.pointers.values()];
+    this.pinch = {
+      dist: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)),
+      mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
+      view: { ...this.view },
+    };
+    this.moved = true;          // csippentés után nincs koppintás
+  }
+
+  /** Egyujjas húzás kiindulása a megadott pontból (új „fogás”). */
+  huzasInnen(p) {
+    this.start = { ...p };
+    this.startView = { ...this.view };
   }
 
   onMove(e) {
@@ -3200,11 +3218,20 @@ class MapView {
     if (!this.pointers.has(e.pointerId)) return;
     this.pointers.set(e.pointerId, this.local(e));
 
-    if (this.pointers.size === 2 && this.pinch) {
+    if (this.pointers.size >= 2 && this.pinch) {
       const [a, b] = [...this.pointers.values()];
       const dist = Math.hypot(a.x - b.x, a.y - b.y);
       const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-      this.zoomAt(mid, clampZoom(this.pinch.k * (dist / (this.pinch.dist || 1))));
+      const v = this.pinch.view;
+      const k = clampZoom(v.k * (dist / this.pinch.dist));
+      const arany = k / v.k;
+      // A két ujj közötti pont a helyén marad, a térkép pedig együtt mozog a
+      // felezőponttal: így csippentés közben tolni is lehet a térképet.
+      this.view.k = k;
+      this.view.tx = mid.x - (this.pinch.mid.x - v.tx) * arany;
+      this.view.ty = mid.y - (this.pinch.mid.y - v.ty) * arany;
+      this.changed();
+      this.drawFn();
       if (this.onPan) this.onPan();
       return;
     }
@@ -3224,11 +3251,24 @@ class MapView {
   onUp(e) {
     const p = this.pointers.get(e.pointerId);
     this.pointers.delete(e.pointerId);
-    if (this.pointers.size < 2) this.pinch = null;
-    if (this.pointers.size === 0) {
-      if (!this.moved && p) this.tap(p);
-      this.start = null;
+
+    if (this.pointers.size >= 2) {
+      // három ujjból kettő maradt: új kiindulás a megmaradtakkal
+      this.pinchStart();
+      return;
     }
+    if (this.pointers.size === 1) {
+      // Egy ujj maradt a vásznon: innentől húzás — de ÚJ fogással.
+      // Enélkül a régi kiindulópontból számolnánk tovább, és a térkép
+      // egyből a megmaradt ujjhoz ugrana.
+      this.pinch = null;
+      this.huzasInnen([...this.pointers.values()][0]);
+      this.moved = true;        // ez már nem koppintás
+      return;
+    }
+    this.pinch = null;
+    if (!this.moved && p) this.tap(p);
+    this.start = null;
   }
 
   /**
