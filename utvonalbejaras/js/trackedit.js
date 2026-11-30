@@ -1032,6 +1032,16 @@ export class TrackEditor {
    */
   async kijeloltOsszegzo(ki) {
     const hossz = trackLength(ki.pts);
+    // Hiányos úthálózati adat: a megépült szakasz jóval rövidebb, mint
+    // amekkorát az engedély kér. Ilyenkor nem a lista rossz, hanem az adat.
+    const hianyosak = ki.reszek.filter((r) => r.kert > 1500 && r.hossz < r.kert * 0.6);
+    const kertOssz = ki.reszek.reduce((s, r) => s + (r.kert || 0), 0);
+    const halozatInfo = this.road.halozatInfo ? await this.road.halozatInfo() : null;
+    this.hianyosAdat = hianyosak.length > 0 && halozatInfo && !halozatInfo.beepitett;
+    this.hianyosElol = this.hianyosAdat
+      ? '⚠ A betöltött úthálózati adat hiányos — ezért rövidek a szakaszok és '
+        + 'hosszúak az ugrások. Nyomja meg az „⤴ Országos adat vissza, és újra” gombot.'
+      : null;
     // a szakaszokon megtett út, a csomóponti összekötések nélkül
     const utonHossz = ki.reszek.reduce((sum, r) => sum + r.hossz, 0);
     const ugrasok = ki.reszek.filter((r) => r.ugras > 1500);
@@ -1057,6 +1067,8 @@ export class TrackEditor {
     }
 
     const sorok = [
+      // a hiányos adat mindent elront — ez legyen a legelső, amit lát
+      ...(this.hianyosElol ? [this.hianyosElol, ''] : []),
       ...vegSorok,
       `${ki.reszek.length - atvezetesek.length} szakasz · ${formatDistance(utonHossz)} az utakon`
         + ` · ${ki.pts.length} pont`,
@@ -1105,12 +1117,6 @@ export class TrackEditor {
       for (const h of ki.hiany) sorok.push(`  ${h.ut} ${kmSzoveg(h.tol)}–${kmSzoveg(h.ig)} km — ${h.ok}`);
     }
 
-    // Hiányos úthálózati adat: a megépült szakasz jóval rövidebb, mint
-    // amekkorát az engedély kér. Ilyenkor nem a lista rossz, hanem az adat.
-    const hianyosak = ki.reszek.filter((r) => r.kert > 1500 && r.hossz < r.kert * 0.6);
-    const kertOssz = ki.reszek.reduce((s, r) => s + (r.kert || 0), 0);
-    const halozatInfo = this.road.halozatInfo ? await this.road.halozatInfo() : null;
-    this.hianyosAdat = hianyosak.length > 0 && halozatInfo && !halozatInfo.beepitett;
     if (!hianyosak.length && halozatInfo && !halozatInfo.beepitett) {
       sorok.push('', `A betöltött úthálózati adat: ${halozatInfo.nev} (saját állomány, `
         + `${halozatInfo.utak} útszám).`);
