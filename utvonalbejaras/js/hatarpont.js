@@ -96,3 +96,61 @@ export async function hatarPont(nev) {
   const lista = await hatarPontok();
   return hatarKereses(lista, nev);
 }
+
+/* ------------------------------------------------- mérőállomások */
+
+// A túlsúlyos szerelvénynek itt meg kell állnia, ezért menet közben is
+// tudni kell, hol a következő. Ugyanabból a forrásból (ÚVR) valók.
+const MERO_ALLOMANY = 'adatok/meroallomasok.json';
+let meroAdat = null;
+let meroToltes = null;
+
+/** A mérőállomások listája (egyszer töltjük be). */
+export async function meroAllomasok() {
+  if (meroAdat) return meroAdat;
+  if (!meroToltes) {
+    meroToltes = (async () => {
+      try {
+        if (globalThis.__UB_MERO) { meroAdat = globalThis.__UB_MERO; return meroAdat; }
+        const res = await fetch(MERO_ALLOMANY);
+        if (!res.ok) return null;
+        const j = await res.json();
+        meroAdat = j && Array.isArray(j.pontok) ? j : null;
+        return meroAdat;
+      } catch (_) {
+        return null;
+      }
+    })();
+  }
+  return meroToltes;
+}
+
+/** Két pont távolsága méterben (kis távolságra pontos). */
+function meroTavolsag(a, b) {
+  const dLat = (b.lat - a.lat) * 110574;
+  const dLon = (b.lon - a.lon) * 111320 * Math.cos(((a.lat + b.lat) / 2 * Math.PI) / 180);
+  return Math.hypot(dLat, dLon);
+}
+
+/**
+ * Mérőállomások egy pontsor (útvonal) mentén.
+ * @param {Array<{lat:number, lon:number}>} pts a vizsgált vonal pontjai
+ * @param {number} [maxTav] ennél messzebbi állomás már nem az útvonalon van
+ */
+export async function meroUtvonalon(pts, maxTav = 1500) {
+  const lista = await meroAllomasok();
+  if (!lista || !Array.isArray(pts) || !pts.length) return [];
+  const ki = [];
+  for (const m of lista.pontok) {
+    let best = Infinity;
+    let hol = -1;
+    for (let i = 0; i < pts.length; i++) {
+      const d = meroTavolsag(m, pts[i]);
+      if (d < best) { best = d; hol = i; }
+    }
+    if (best <= maxTav) ki.push({ ...m, tav: Math.round(best), index: hol });
+  }
+  // az útvonal sorrendjében, hogy menetirányban olvasható legyen
+  ki.sort((a, b) => a.index - b.index);
+  return ki;
+}

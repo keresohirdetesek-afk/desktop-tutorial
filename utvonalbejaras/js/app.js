@@ -27,7 +27,7 @@ import { eovToWgs84, formatEov } from './eov.js';
 import { onlineRouting, setOnlineRouting, snapOnline, routeOnline, illesztOnline } from './utvonalterv.js';
 import { lookupOsm } from './utadat.js';
 import { utcaVonal } from './utcak.js';
-import { hatarPont } from './hatarpont.js';
+import { hatarPont, meroUtvonalon, meroAllomasok } from './hatarpont.js';
 import { buildReport } from './report.js';
 import { buildMapPage } from './terkepfajl.js';
 import { KozutDocs, parseKeresoSzoveg, toClipboard, UTSZAM_KERESO, keresoUrl } from './kozut.js';
@@ -701,7 +701,29 @@ let helyzetUtKulcs = null;     // melyik úton/pályán mértünk utoljára
  * @param {boolean} csendes a kezdőlapon ne ugorjon fel engedélykérés:
  *   ott csak akkor mérünk, ha a helymeghatározás már engedélyezett.
  */
+/**
+ * A mérőállomások útszáma és szelvénye — egyszer számoljuk ki, mert a
+ * visszakeresés az egész hálózaton fut, és menet közben másodpercenként
+ * újraszámolni fölösleges terhelés lenne.
+ */
+let meroSzelvennyel = null;
+async function meroSzelvenyek() {
+  if (meroSzelvennyel) return meroSzelvennyel;
+  const lista = await meroAllomasok();
+  const net = await roadNetwork();
+  if (!lista || !net) return [];
+  meroSzelvennyel = lista.pontok.map((m) => {
+    const hit = lookupRoad(net, m.lat, m.lon, 200);
+    return hit && hit.meters != null
+      ? { ...m, ut: hit.utszam, pk: hit.palyakod || 0, meters: hit.meters }
+      : { ...m };
+  });
+  return meroSzelvennyel;
+}
+
 async function helyzetIndit(csendes = false) {
+  // a mérőállomások a háttérben készülnek elő a menet közbeni jelzéshez
+  meroSzelvenyek().catch(() => {});
   if (helyzetWatch != null) {
     // már mérünk (pl. a kezdőlapról jöttünk át): a legutóbbi mérést
     // rögtön kiértékeljük erre a képernyőre is
@@ -973,6 +995,21 @@ function helyzetFrissit(p) {
         figyelem: !baj && x.fajta === 'tilalom',
       });
     }
+  }
+
+  // mérőállomás ugyanazon az útszámon: a túlsúlyos szerelvénynek meg kell állnia
+  for (const m of meroSzelvennyel || []) {
+    if (!m.ut || m.meters == null) continue;
+    if (String(m.ut) !== String(hit.utszam)) continue;
+    if (Math.abs(m.meters - hit.meters) > SUGAR) continue;
+    akadalyok.push({
+      meter: m.meters,
+      cim: '⚖️ ' + m.nev,
+      alcim: ['mérőállomás', szelvenySzoveg(m.meters), m.hatar ? 'határ menti' : null]
+        .filter(Boolean).join(' · '),
+      baj: null,
+      figyelem: false,
+    });
   }
 
   // előttünk / mögöttünk a szelvény irányából
@@ -1324,6 +1361,44 @@ async function akadalyokJelolese(eredmeny) {
   return jelek.length;
 }
 
+/** Az útvonal pontjai (berajzolt szakaszok + rögzített nyomvonal), ritkítva. */
+function utvonalPontjai(lepes = 150) {
+  const ki = [];
+  for (const d of (state.session && state.session.drawn) || []) {
+    if (d.pts && d.pts.length > 1) ki.push(...mintavetel(d.pts, lepes));
+  }
+  const nyom = (state.points || []).filter((p) => p.status !== 'rejected' && p.status !== 'gap');
+  if (nyom.length > 1) ki.push(...mintavetel(nyom, lepes));
+  return ki;
+}
+
+/**
+ * Mérőállomások az útvonalon. A túlsúlyos szerelvénynek itt meg kell
+ * állnia, és ha a kiinduló vagy a célállomás mérőállomás, az engedélyt
+ * be kell adni — online nem fizethető.
+ */
+async function meroAllomasokMutat(doboz) {
+  const pts = utvonalPontjai();
+  if (!pts.length) return;
+  const lista = await meroUtvonalon(pts);
+  if (!lista.length || !doboz.isConnected) return;
+  doboz.hidden = false;
+  doboz.appendChild(el('h3', { class: 'mero-cim', text: `Mérőállomás az útvonalon (${lista.length})` }));
+  for (const m of lista) {
+    doboz.appendChild(el('div', { class: 'mero-sor' }, [
+      el('span', { class: 'mero-jel', text: '⚖️' }),
+      el('span', {}, [
+        el('span', { class: 'mero-nev', text: m.nev }),
+        el('span', { class: 'muted small', text: ` · ${m.tav} m-re a vonaltól` + (m.hatar ? ' · határ menti' : '') }),
+      ]),
+    ]));
+  }
+  doboz.appendChild(el('p', { class: 'hint',
+    text: 'A túlsúlyos szerelvénynek a mérőállomásnál meg kell állnia. Ha a '
+      + 'kiinduló hely vagy a célállomás mérőállomás, az engedélyt be kell adni '
+      + '— online nem fizethető. Forrás: ÚVR (Magyar Közút).' }));
+}
+
 /** Az „Elfér a szerelvény?” ablak feltöltése. */
 function akadalyokMegjelenit(eredmeny, szakaszok) {
   const body = $('#akadalyok-body');
@@ -1424,6 +1499,12 @@ function akadalyokMegjelenit(eredmeny, szakaszok) {
       text: 'A térképen a ⚠ és ⛔ jelek is kattinthatók — ott is pipálható, '
         + 'hogy a helyszínen ellenőrizte. A zöld ✓ jel a leellenőrzött helyeket mutatja.' }));
   }
+
+  // Mérőállomások az útvonal mentén: a túlsúlyos szerelvénynek itt meg
+  // kell állnia, ezért külön dobozban, a találatoktól elkülönítve.
+  const meroDoboz = el('div', { class: 'mero-doboz', hidden: true });
+  body.appendChild(meroDoboz);
+  meroAllomasokMutat(meroDoboz);
 
   // forrásmegjelölés — a NAP adat licence ezt kéri
   body.appendChild(el('p', { class: 'muted small',

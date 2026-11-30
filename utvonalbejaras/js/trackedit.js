@@ -960,9 +960,15 @@ export class TrackEditor {
     let dontes = null;
     for (let proba = 0; proba < 3; proba++) {
       dontes = await this.kijeloltOsszegzo(ki);
-      if (dontes !== 'online') break;
-      if (this.road.online && this.road.online.set) this.road.online.set(true);
-      toast('Online kiegészítés bekapcsolva — újraszámolom…');
+      if (dontes !== 'online' && dontes !== 'orszagos') break;
+      if (dontes === 'online') {
+        if (this.road.online && this.road.online.set) this.road.online.set(true);
+        toast('Online kiegészítés bekapcsolva — újraszámolom…');
+      } else {
+        toast('Országos adat visszaállítása…');
+        const sikerult = await this.road.orszagosVissza();
+        if (!sikerult) { toast('Nem sikerült visszaállítani az országos adatot.', 'error'); break; }
+      }
       const ujra = await this.road.kijelolt(res.szoveg);
       if (ujra && ujra.pts && ujra.pts.length) ki = ujra;
     }
@@ -1098,6 +1104,36 @@ export class TrackEditor {
       sorok.push('', 'Nem találtam adatot ezekhez:');
       for (const h of ki.hiany) sorok.push(`  ${h.ut} ${kmSzoveg(h.tol)}–${kmSzoveg(h.ig)} km — ${h.ok}`);
     }
+
+    // Hiányos úthálózati adat: a megépült szakasz jóval rövidebb, mint
+    // amekkorát az engedély kér. Ilyenkor nem a lista rossz, hanem az adat.
+    const hianyosak = ki.reszek.filter((r) => r.kert > 1500 && r.hossz < r.kert * 0.6);
+    const kertOssz = ki.reszek.reduce((s, r) => s + (r.kert || 0), 0);
+    const halozatInfo = this.road.halozatInfo ? await this.road.halozatInfo() : null;
+    this.hianyosAdat = hianyosak.length > 0 && halozatInfo && !halozatInfo.beepitett;
+    if (!hianyosak.length && halozatInfo && !halozatInfo.beepitett) {
+      sorok.push('', `A betöltött úthálózati adat: ${halozatInfo.nev} (saját állomány, `
+        + `${halozatInfo.utak} útszám).`);
+    }
+    if (hianyosak.length) {
+      sorok.push('', '⚠ Hiányos úthálózati adat — ezekből csak egy rész épült meg:');
+      for (const r of hianyosak.slice(0, 8)) {
+        sorok.push(`  ${r.ut} ${kmSzoveg(r.tol)}–${kmSzoveg(r.ig)} km: `
+          + `${formatDistance(r.hossz)} a kért ${formatDistance(r.kert)} helyett`);
+      }
+      sorok.push(`Összesen ${formatDistance(utonHossz)} épült meg a kért `
+        + `${formatDistance(kertOssz)}-ból.`);
+      const info = halozatInfo;
+      if (info) {
+        sorok.push(`A betöltött adat: ${info.nev} — ${info.utak} útszám, `
+          + `${info.szakaszok} szakasz${info.beepitett ? ' (beépített országos)' : ' (saját állomány)'}.`);
+      }
+      sorok.push(info && !info.beepitett
+        ? 'Ez egy kézzel betöltött állomány. A „Közút dokumentumok” ablakban '
+          + 'az „⤴ Vissza az országos adatra” gombbal állítható vissza a teljes adat.'
+        : 'Töltse újra az oldalt, hogy az országos adat frissüljön. Ha így is '
+          + 'hiányos marad, írja meg, melyik útszámnál.');
+    }
     if (ugrasok.length) {
       sorok.push('', 'Nagyobb ugrás a szakaszok között (a csomópontot egyenes köti össze):');
       for (const u of ugrasok) {
@@ -1133,6 +1169,10 @@ export class TrackEditor {
     if (kezzel) {
       extra.push({ text: '✏️ Megrajzolom kézzel', value: 'kezzel', danger: false });
     }
+    // hiányos saját állománynál egy koppintással visszaállítható az országos
+    if (this.hianyosAdat && this.road.orszagosVissza) {
+      extra.push({ text: '⤴ Országos adat vissza, és újra', value: 'orszagos', danger: false });
+    }
     const ok = await modal({
       title: 'Ezt rajzoljam meg?',
       text: sorok.join('\n'),
@@ -1141,6 +1181,7 @@ export class TrackEditor {
       extra,
     });
     if (ok === 'online') return 'online';
+    if (ok === 'orszagos') return 'orszagos';
     // kézi rajzolás: az útvonal megrajzolása után a hiányzó részre ugrunk
     if (ok === 'kezzel') { this.kezzelIde = kezzel; return true; }
     // megrajzolás, majd rögtön ráillesztés a valódi úthálózatra

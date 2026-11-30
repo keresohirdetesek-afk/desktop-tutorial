@@ -42,6 +42,8 @@ A 8099-es porton az alkalmazás saját könyvtára van kiszolgálva
   indítása és a hibaokok (hálózat nélkül fut).
 - **`smoke-potlas.mjs`** — a kézzel megrajzolt átvezetés beillesztése a Közút
   útvonalába, az egyenes helyére.
+- **`smoke-meroallomas.mjs`** — mérőállomások: keresés az útvonal mentén, az
+  „Elfér a szerelvény?” ablak doboza, és a menet közbeni jelzés.
 - **`smoke-allomasok.mjs`** — az engedély két vége („Induló állomás”,
   „Célállomás”): összegző, szakasznév, bejárás adatlapja, tárolás.
 - **`smoke-utra-illesztes.mjs`** — a szelvények szerinti (kilométerenként egy

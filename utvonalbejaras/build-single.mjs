@@ -158,6 +158,13 @@ const hatarAdatSor = fs.existsSync(hatarFile)
       .replace(/<\//g, '<\\/')};</script>\n`
   : '';
 
+// és a mérőállomások
+const meroFile = path.join(dir, 'adatok', 'meroallomasok.json');
+const meroAdatSor = fs.existsSync(meroFile)
+  ? `<script>window.__UB_MERO=${fs.readFileSync(meroFile, 'utf8')
+      .replace(/<\//g, '<\\/')};</script>\n`
+  : '';
+
 const standalone = `<!DOCTYPE html>
 <html lang="hu">
 <head>
@@ -168,7 +175,7 @@ const standalone = `<!DOCTYPE html>
 <link rel="icon" href="${iconDataUri}" type="image/svg+xml">
 </head>
 <body>
-${szelvenyAdat}${szakaszAdatSor}${hatarAdatSor}${bodyContent}</body>
+${szelvenyAdat}${szakaszAdatSor}${hatarAdatSor}${meroAdatSor}${bodyContent}</body>
 </html>
 `;
 

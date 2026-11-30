@@ -1308,6 +1308,22 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .akadaly-pipa { font-size: 13px; margin-top: 5px; color: #16a34a; font-weight: 600; }
 .akadaly-tipp { font-size: 12px; margin-top: 5px; color: var(--muted); }
 
+/* mérőállomások az útvonalon — az akadályoktól elkülönítve */
+.mero-doboz {
+  width: 100%;
+  max-width: 760px;
+  margin: 4px auto 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.mero-cim { margin: 0 0 6px; font-size: 14.5px; }
+.mero-sor { display: flex; gap: 8px; align-items: baseline; padding: 3px 0; font-size: 13.5px; }
+.mero-jel { font-size: 15px; }
+.mero-nev { font-weight: 600; }
+.mero-doboz .hint { margin: 8px 0 0; }
+
 /* figyelmeztető sáv a lap tetején (nem biztonságos kapcsolat) */
 .https-bar {
   display: flex;

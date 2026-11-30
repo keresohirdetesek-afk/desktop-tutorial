@@ -1091,7 +1091,13 @@ export function utvonalSzelvenyekbol(net, szakaszok) {
     }
     // kezdet: hányadik pontnál kezdődik ez a szakasz a teljes vonalban —
     // ide fűzhető be utólag a belterületi (utcás) átvezetés
-    reszek.push({ ...sz, pontok: resz.length, hossz, ugras, atvezetve, csomopont, kezdet: pts.length });
+    // kert: amekkora szakaszt az engedély kér — ha ennél jóval rövidebb
+    // épült meg, az úthálózati adat hiányos ezen az úton
+    reszek.push({
+      ...sz, pontok: resz.length, hossz, ugras, atvezetve, csomopont,
+      kert: Math.round(Math.abs(sz.ig - sz.tol) * 1000),
+      kezdet: pts.length,
+    });
     pts.push(...resz);
     elozoUt = sz.ut;
   }
