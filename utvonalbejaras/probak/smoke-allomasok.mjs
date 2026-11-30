@@ -42,6 +42,12 @@ await p.waitForSelector('.modal-backdrop .modal-text', { timeout: 60000 });
 const szoveg = await p.$eval('.modal-backdrop .modal-text', (n) => n.textContent);
 ok(/Hegyeshalom-határ\(BE\)\s*→\s*Nagylak ap\. határ \(KI\)/.test(szoveg),
   'a beolvasó összegzőben nincs ott az induló és a cél állomás:\n' + szoveg);
+// a határátkelő koordinátája a beépített listából
+ok(/Induló állomás: .*(megvan|hozzátettem)/.test(szoveg),
+  'nem oldotta fel az induló állomást a határátkelő-listából:\n' + szoveg);
+ok(/Célállomás: .*(megvan|hozzátettem)/.test(szoveg),
+  'nem oldotta fel a cél állomást:\n' + szoveg);
+ok(!/Kihagyott sorok/.test(szoveg), 'az állomássorokat kihagyottként is számolja:\n' + szoveg);
 await p.click('.modal-backdrop .modal-actions .btn.primary');
 await p.waitForTimeout(1200);
 

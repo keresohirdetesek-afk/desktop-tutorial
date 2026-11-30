@@ -27,6 +27,7 @@ import { eovToWgs84, formatEov } from './eov.js';
 import { onlineRouting, setOnlineRouting, snapOnline, routeOnline, illesztOnline } from './utvonalterv.js';
 import { lookupOsm } from './utadat.js';
 import { utcaVonal } from './utcak.js';
+import { hatarPont } from './hatarpont.js';
 import { buildReport } from './report.js';
 import { buildMapPage } from './terkepfajl.js';
 import { KozutDocs, parseKeresoSzoveg, toClipboard, UTSZAM_KERESO, keresoUrl } from './kozut.js';
@@ -1090,6 +1091,54 @@ function utvonalSzakaszok() {
   return [...egyben.values()];
 }
 
+/**
+ * Az útvonal két vége az engedély állomásnevei szerint.
+ *
+ * Az ÚVR helynevéhez (pl. „Hegyeshalom-határ(BE)”) tartozó koordinátát a
+ * beépített határátkelő-listából vesszük. Ha a megrajzolt vonal nem ott
+ * kezdődik vagy végződik, a hiányzó részt hozzátesszük — valódi úton, ha
+ * az online kiegészítés megengedi, különben egyenessel.
+ *
+ * @returns {Promise<Array>} mit találtunk és mit tettünk hozzá
+ */
+async function allomasokRa(alap, indulo, cel) {
+  const ki = [];
+  if (!alap.pts.length) return ki;
+
+  const vegek = [
+    { fajta: 'indulo', nev: indulo, pont: alap.pts[0] },
+    { fajta: 'cel', nev: cel, pont: alap.pts[alap.pts.length - 1] },
+  ];
+  for (const v of vegek) {
+    if (!v.nev) continue;
+    const hp = await hatarPont(v.nev);
+    if (!hp) { ki.push({ ...v, ismeretlen: true }); continue; }
+    const tav = Math.round(trackLength([{ lat: hp.lat, lon: hp.lon }, v.pont]));
+    const jel = { fajta: v.fajta, nev: v.nev, cim: hp.nev, lat: hp.lat, lon: hp.lon, tav, mero: !!hp.mero };
+
+    // 300 méteren belül nincs mit tenni: ez ugyanaz a hely
+    if (tav > 300) {
+      let szakasz = null;
+      if (onlineRouting()) {
+        const terv = v.fajta === 'indulo'
+          ? await routeOnline({ lat: hp.lat, lon: hp.lon }, v.pont)
+          : await routeOnline(v.pont, { lat: hp.lat, lon: hp.lon });
+        if (terv && terv.length) szakasz = terv;
+      }
+      const vonal = v.fajta === 'indulo'
+        ? [{ lat: hp.lat, lon: hp.lon }, ...(szakasz || [])]
+        : [...(szakasz || []), { lat: hp.lat, lon: hp.lon }];
+      if (v.fajta === 'indulo') alap.pts.unshift(...vonal);
+      else alap.pts.push(...vonal);
+      jel.hozzaadva = Math.round(trackLength(v.fajta === 'indulo'
+        ? [...vonal, v.pont] : [v.pont, ...vonal]));
+      jel.uton = !!szakasz;
+    }
+    ki.push(jel);
+  }
+  return ki;
+}
+
 /** A térképre kirakott akadályjelek (a bejárásban eltéve), a pipákkal együtt. */
 function akadalyJelek() {
   const s = state.session;
@@ -1891,8 +1940,12 @@ async function openTrackEditor() {
           }
           alap.pts = ki;
         }
+        // Az engedély két vége: az ÚVR helynevéhez tartozó koordináta.
+        // Ha az útvonal nem ott kezdődik (vagy végződik), odáig kiegészítjük.
+        const vegpontok = await allomasokRa(alap, indulo, cel);
+
         return {
-          ...alap, onlineKitoltes, szakaszok, kihagyott, indulo, cel,
+          ...alap, onlineKitoltes, szakaszok, kihagyott, indulo, cel, vegpontok,
           utcasok: utcasAtvezetes, online: onlineRouting(),
         };
       },

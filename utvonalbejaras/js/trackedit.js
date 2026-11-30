@@ -1030,11 +1030,28 @@ export class TrackEditor {
     const utonHossz = ki.reszek.reduce((sum, r) => sum + r.hossz, 0);
     const ugrasok = ki.reszek.filter((r) => r.ugras > 1500);
     const atvezetesek = ki.reszek.filter((r) => r.atvezetes);
+    // az engedély két vége: a listából olvassuk ki, és ha ÚVR-helynév,
+    // a beépített határátkelő-listából a koordinátáját is tudjuk
+    const vegSorok = [];
+    if (ki.indulo || ki.cel) {
+      vegSorok.push(`${ki.indulo || '?'}  →  ${ki.cel || '?'}`);
+      for (const v of ki.vegpontok || []) {
+        const cimke = v.fajta === 'indulo' ? 'Induló állomás' : 'Célállomás';
+        if (v.ismeretlen) {
+          vegSorok.push(`  ${cimke}: nincs a határátkelők között — nem tudom a térképre tenni.`);
+        } else if (v.hozzaadva) {
+          vegSorok.push(`  ${cimke}: ${v.tav} m-re volt a vonal végétől — `
+            + `hozzátettem (${formatDistance(v.hozzaadva)}${v.uton ? ', valódi úton' : ', egyenessel'}).`);
+        } else {
+          vegSorok.push(`  ${cimke}: megvan, a vonal ott kezdődik (${v.tav} m).`);
+        }
+        if (v.mero) vegSorok.push('    Mérőállomás: a kérelmet be kell adni, online nem fizethető.');
+      }
+      vegSorok.push('');
+    }
+
     const sorok = [
-      // az engedély két vége: a listából olvassuk ki
-      ...(ki.indulo || ki.cel
-        ? [`${ki.indulo || '?'}  →  ${ki.cel || '?'}`, '']
-        : []),
+      ...vegSorok,
       `${ki.reszek.length - atvezetesek.length} szakasz · ${formatDistance(utonHossz)} az utakon`
         + ` · ${ki.pts.length} pont`,
       `A megrajzolt vonal ${formatDistance(hossz)}, mert a szakaszok közötti `

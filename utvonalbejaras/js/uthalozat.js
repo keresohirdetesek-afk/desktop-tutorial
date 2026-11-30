@@ -743,8 +743,11 @@ export function parseKijeloltUtvonal(szoveg) {
       // az induló és a cél állomás neve: ez az útvonal két vége
       const ind = INDULO_SOR.exec(sor);
       const cl = CEL_SOR.exec(sor);
-      if (ind && !indulo) indulo = ind[1].trim();
-      if (cl && !cel) cel = cl[1].trim();
+      let allomas = false;
+      if (ind && !indulo) { indulo = ind[1].trim(); allomas = true; }
+      if (cl && !cel) { cel = cl[1].trim(); allomas = true; }
+      // a felhasznált állomássor nem „kihagyott”
+      if (allomas) continue;
       for (const t of sor.matchAll(ATVEZETO)) fuggo.push(t[1]);
       // belterületi átvezetés utcanevekkel: ezt nem hagyjuk ki, külön kezeljük
       const utcas = fuggo.length ? null : parseUtcasSor(sor);

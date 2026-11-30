@@ -1,0 +1,67 @@
+﻿Település;Irány;Változat;ÚVR név;Szélesség;Hosszúság;Mérőállomás;Eddig használt
+Ártánd;BE;;Ártánd-határ (BE);47,119123;21,791228;igen;
+Ártánd;KI;;Ártánd-határ (KI);47,118728;21,790909;igen;
+Bánréve;BE;;Bánréve-határ (BE);48,312284;20,356667;igen;
+Bánréve;KI;;Bánréve-határ (KI);48,312284;20,356667;igen;
+Barcs;BE;;Barcs-határ (BE);45,946058;17,461829;igen;
+Barcs;KI;;Barcs-határ (KI);45,945736;17,461754;igen;
+Bucsu;BE;;Bucsu-határ (BE);47,255519;16,469855;;
+Bucsu;KI;;Bucsu-határ (KI);47,255519;16,469855;;
+Csengersima;BE;;Csengersima-határ (BE);47,853526;22,776022;igen;igen
+Csengersima;KI;;Csengersima-határ (KI);47,853199;22,775641;igen;igen
+Drávaszabolcs;BE;;Drávaszabolcs-határ (BE);45,783418;18,200855;igen;
+Drávaszabolcs;KI;;Drávaszabolcs-határ (KI);45,783418;18,200855;igen;
+Gyula;BE;;Gyula-határ (BE);46,630951;21,328986;igen;
+Gyula;KI;;Gyula-határ (KI);46,630908;21,328929;igen;
+Hegyeshalom;BE;;Hegyeshalom-határ(BE);47,924447;17,110964;;igen
+Hegyeshalom;KI;;Hegyeshalom-határ (KI);47,924594;17,110982;;igen
+Hegyeshalom;?;1-es út;Hegyeshalom-határ (1-es út);47,927101;17,113378;;
+Komárom;?;;Komáromi új határ (Monostori híd);47,756515;18,084654;;
+Kópháza;BE;;Kópháza-határ (BE);47,62735;16,626421;;
+Kópháza;KI;;Kópháza-határ (KI);47,627381;16,626269;;
+Letenye;BE;;Letenye-határ (BE);46,420015;16,693647;igen;
+Letenye;KI;;Letenye-határ (KI);46,420024;16,69367;igen;
+Letenye;BE;M7;Letenye-határ BE (M7);46,411933;16,701103;;igen
+Letenye;KI;M7;Letenye-határ KI (M7);46,412058;16,701049;;igen
+Nagykereki;BE;;Nagykereki-határ (BE);47,196866;21,859051;;igen
+Nagykereki;KI;;Nagykereki-határ (KI);47,196745;21,859142;;igen
+Nagylak;BE;;Nagylak-határ (BE);46,16779;20,711156;igen;
+Nagylak;KI;;Nagylak-határ (KI);46,167782;20,711287;igen;
+Nagylak;BE;autópálya;Nagylak ap. határ (BE);46,213459;20,75907;;igen
+Nagylak;KI;autópálya;Nagylak ap. határ (KI);46,213335;20,759025;;igen
+Parassapuszta;BE;;Parassapuszta-határ (BE);48,057115;18,967353;;
+Parassapuszta;KI;;Parassapuszta-határ (KI);48,057098;18,967401;;
+Rábafüzes;BE;;Rábafüzes-határ (BE);46,984689;16,276156;;
+Rábafüzes;KI;;Rábafüzes-határ (KI);46,98476;16,276182;;
+Rábafüzes;BE;M80;Rábafüzes-határ (BE) M80;46,976384;16,277536;;
+Rábafüzes;KI;M80;Rábafüzes-határ (Ki) M80;46,976359;16,277132;;
+Rajka;BE;;Rajka-határ (BE);48,012782;17,175636;;igen
+Rajka;KI;;Rajka-határ (KI);48,012824;17,175814;;igen
+Rajka;BE;M15;Rajka, Rajka M15 (H) - Čunovo (SK) határátkelő be;48,012916;17,175541;;
+Rajka;KI;M15;Rajka, Rajka M15 (H) - Čunovo (SK) határátkelő ki;48,012949;17,17573;;
+Rédics;BE;;Rédics-határ (BE);46,596929;16,461426;igen;
+Rédics;KI;;Rédics-határ (KI);46,596929;16,461426;igen;
+Röszke;BE;;Röszke-határ (BE);46,182293;19,986785;igen;
+Röszke;KI;;Röszke-határ (KI);46,18237;19,986635;igen;igen
+Sátoraljaújhely;BE;;Sátoraljaújhely-határ (BE);48,424714;21,655591;igen;
+Sátoraljaújhely;KI;;Sátoraljaújhely-határ (KI);48,424714;21,655591;igen;
+Somoskőújfalu;BE;;Somoskőújfalu-határ (BE);48,167918;19,821548;;
+Somoskőújfalu;KI;;Somoskőújfalu-határ (KI);48,167918;19,821548;;
+Sopron;BE;;Sopron belépő oldali határ;47,739541;16,546669;;
+Sopron;KI;;Sopron kilépő oldali határ;47,739501;16,546703;;
+Tompa;BE;;Tompa-határ (BE);46,170404;19,556449;igen;
+Tompa;KI;;Tompa-határ (KI);46,170404;19,556449;igen;
+Tornyiszentmiklós;BE;;Tornyiszentmiklós-határ (BE);46,519777;16,524678;;
+Tornyiszentmiklós;KI;;Tornyiszentmiklós-határ (KI);46,519892;16,524715;;
+Tornyiszentmiklós;BE;M70;Tornyiszentmiklós, Tornyiszentmiklós M70 (H) - Pince (SLO) határátkelő be;46,519815;16,524575;;
+Tornyiszentmiklós;KI;M70;Tornyiszentmiklós, Tornyiszentmiklós M70 (H) - Pince (SLO) határátkelő ki;46,519909;16,524669;;
+Tornyosnémeti;BE;M30;Tornyosnémeti-határ(M30) (BE);48,531879;21,2523;;igen
+Tornyosnémeti;KI;M30;Tornyosnémeti-határ(M30) (KI);48,531943;21,252398;;igen
+Tornyosnémeti;BE;régi átkelő;Tornyosnémeti Régi határ;48,531138;21,254009;;
+Tornyosnémeti;KI;régi átkelő;Tornyosnémeti Régi-határ (KI);48,531138;21,254009;;
+Udvar;BE;;Udvar-határ (BE);45,89558;18,660918;;
+Udvar;KI;;Udvar-határ (KI);45,895784;18,66094;;
+Vámosszabadi;BE;;Vámosszabadi-határ (BE);47,793186;17,651256;igen;
+Vámosszabadi;KI;;Vámosszabadi-határ (KI);47,793186;17,651256;igen;
+Záhony;BE;;Záhony-határ (BE);48,411567;22,172132;igen;
+Záhony;KI;;Záhony-határ (KI);48,40992;22,171908;igen;
