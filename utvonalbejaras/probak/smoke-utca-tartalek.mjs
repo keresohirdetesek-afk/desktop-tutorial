@@ -38,6 +38,22 @@ const { utcaVonal, nevSzuro } = await import('/home/user/desktop-tutorial/utvona
   ok(ido < 6000, `a néma első kiszolgálót végigvárta (${ido} ms) — nem lépcsőzetesen indít`);
   ok(hivasok.length >= 2, 'nem indította el a másodikat: ' + hivasok.length);
   ok(/name~/.test(hivasok[0].body), 'az első kérés nem szűr névre (fölösleges nagy válasz)');
+  ok(/area\[name="Mór"\]/.test(hivasok[0].body),
+    'nem a településen belül keres először: ' + hivasok[0].body.slice(0, 120));
+}
+
+/* ------- 1b. település nélkül: a hézagnál jóval nagyobb körben keressünk */
+{
+  hivasok = [];
+  globalThis.fetch = async (url, opts) => {
+    hivasok.push({ url, body: decodeURIComponent(String(opts.body || '')) });
+    return valasz();
+  };
+  // a két vég kb. 1 km-re van egymástól
+  await utcaVonal({ nevek: NEVEK }, A, B);
+  const kor = /around:(\d+)/.exec(hivasok[0] ? hivasok[0].body : '');
+  ok(kor && Number(kor[1]) >= 3000,
+    'a keresési kör túl szűk — a távolabbi utcák kimaradnának: ' + (kor ? kor[1] : '?'));
 }
 
 /* --------------------------------- 2. mindegyik bukik: mondja meg, miért */

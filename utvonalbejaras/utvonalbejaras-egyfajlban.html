@@ -9326,8 +9326,8 @@ const UTCA_OVERPASS = [
 ];
 const IDOKORLAT_MS = 12000;      // ennyi után a kiszolgáló úgyis túlterhelt
 const LEPCSO_MS = 2500;          // ennyi várakozás után indul a következő kiszolgáló
-const MIN_SUGAR = 1200;          // ekkora körben mindenképpen keresünk
-const MAX_SUGAR = 6000;          // ennél nagyobb kört nem kérdezünk le
+const MIN_SUGAR = 3000;          // ekkora körben mindenképpen keresünk
+const MAX_SUGAR = 8000;          // ennél nagyobb kört nem kérdezünk le
 const KERULO_SZOROZO = 6;        // ennél hosszabb út nem lehet az átvezetés
 
 function overpassUrlak() {
@@ -9602,15 +9602,35 @@ async function utcaVonal(atvezetes, honnan, hova) {
   if (!honnan || !hova || honnan.lat == null || hova.lat == null) return ures;
 
   const kozep = { lat: (honnan.lat + hova.lat) / 2, lon: (honnan.lon + hova.lon) / 2 };
-  const sugar = Math.min(MAX_SUGAR, Math.max(MIN_SUGAR, Math.round(tavolsag(honnan, hova))));
+  // A kitérő sokkal hosszabb lehet, mint a két szakaszvég távolsága: Móron
+  // az ipari utcák másfél kilométerre vannak a 81-estől, és egy szűk körből
+  // épp azok maradtak ki. A névszűrő miatt a nagyobb kör sem drága.
+  const sugar = Math.min(MAX_SUGAR, Math.max(MIN_SUGAR, Math.round(tavolsag(honnan, hova) * 3)));
   const hely = `${sugar},${kozep.lat.toFixed(6)},${kozep.lon.toFixed(6)}`;
+  const szuro = nevSzuro(nevek);
 
-  // Először CSAK a megnevezett utcákat kérjük le (névszűrővel): a válasz így
-  // pár kilobájt. A település összes utcája több megabájt is lehet, ami
-  // mobilneten rendre időtúllépéssel végződött.
-  let valasz = await overpassKerdes(`[out:json][timeout:15];
-way(around:${hely})[highway][name~"${nevSzuro(nevek)}",i];
+  // Ha tudjuk a település nevét, elsőként a településen belül keresünk:
+  // ez pontosan az a terület, amiről az engedély beszél.
+  let valasz = { data: null };
+  const telepules = (atvezetes.telepules || '').trim();
+  if (telepules) {
+    const t = telepules.replace(/["\\]/g, '');
+    const r = await overpassKerdes(`[out:json][timeout:15];
+area[name="${t}"][boundary=administrative]->.t;
+way(area.t)[highway][name~"${szuro}",i];
 out geom;`);
+    if (r.data && r.data.elements.length) valasz = r;
+    else if (r.miert) valasz = r;                 // nem jött válasz: ne kérdezzünk újra
+  }
+
+  // Település nélkül (vagy ha az nem adott semmit) a hézag köré rajzolt körben.
+  // CSAK a megnevezett utcákat kérjük (névszűrővel): a válasz így pár kilobájt.
+  if (!valasz.data || !valasz.data.elements.length) {
+    const r = await overpassKerdes(`[out:json][timeout:15];
+way(around:${hely})[highway][name~"${szuro}",i];
+out geom;`);
+    if (r.data || !valasz.miert) valasz = r;
+  }
 
   // Ha a szűrő nem talált semmit (pl. ékezet- vagy névforma-eltérés),
   // egyszer megpróbáljuk a teljes listát is.
