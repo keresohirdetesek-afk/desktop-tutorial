@@ -8403,27 +8403,38 @@ function szakaszVonalKm(net, ri, kmTol, kmIg) {
  *
  * @returns {Array<{lat:number, lon:number}>|null}
  */
-function csomopontVonal(net, honnan, hova, utA, utB, maxCsomo = 450) {
+const CSOMO_TAV = 400;        // ennél távolabb a két út nem csomópont
+const CSOMO_SETA = 2500;      // ennyit megyünk legfeljebb az úton a csomópontig
+const CSOMO_HEZAG = 4000;     // ekkora hézagnál már nem csomópontról van szó
+
+function csomopontVonal(net, honnan, hova, utA, utB) {
   const ra = utIndexe(net, utA);
   const rb = utIndexe(net, utB);
   if (ra < 0 || rb < 0 || ra === rb) return null;
 
   const legvonal = metersBetween(honnan.lat, honnan.lon, hova.lat, hova.lon);
-  const kozep = { lat: (honnan.lat + hova.lat) / 2, lon: (honnan.lon + hova.lon) / 2 };
-  const sugar = Math.max(2000, legvonal * 2);
+  // Nagy hézagnál nem csomópont hiányzik, hanem egy egész szakasz: ilyenkor
+  // a „legközelebbi találkozás” könnyen a fél ország másik végén lenne.
+  if (legvonal > CSOMO_HEZAG) return null;
 
-  // a két út pontjai a hézag környékén (messzebb nem keresünk csomópontot)
-  const pontok = (ri) => {
+  const aEleje = legkozelebbiSzelvenyen(net, ra, honnan);
+  const bVege = legkozelebbiSzelvenyen(net, rb, hova);
+  if (!aEleje || !bVege) return null;
+
+  // Csak a két szakaszvég SZELVÉNYE körüli pontok jöhetnek szóba. Enélkül
+  // két párhuzamos út (pl. M0 és M5) bárhol „legközelebb kerülhet”, és
+  // tízkilométeres kitérő keletkezne.
+  const pontok = (ri, km0) => {
     const ki = [];
     for (let i = 0; i < net.segRoad.length; i++) {
       if (net.segRoad[i] !== ri || !isFinite(net.segKm[i])) continue;
-      if (metersBetween(kozep.lat, kozep.lon, net.aLat[i], net.aLon[i]) > sugar) continue;
+      if (Math.abs(net.segKm[i] - km0) > CSOMO_SETA) continue;
       ki.push({ lat: net.aLat[i], lon: net.aLon[i], km: net.segKm[i] });
     }
     return ki;
   };
-  const A = pontok(ra);
-  const B = pontok(rb);
+  const A = pontok(ra, aEleje.km);
+  const B = pontok(rb, bVege.km);
   if (!A.length || !B.length) return null;
 
   let best = null;
@@ -8433,20 +8444,22 @@ function csomopontVonal(net, honnan, hova, utA, utB, maxCsomo = 450) {
       if (!best || d < best.d) best = { d, a, b };
     }
   }
-  if (!best || best.d > maxCsomo) return null;        // nem találkozik a két út
+  // csak akkor van értelme, ha a két út tényleg összeér, és közelebb,
+  // mint amilyen messze a két szakaszvég van egymástól
+  if (!best || best.d > CSOMO_TAV || best.d >= legvonal) return null;
 
   // A vonalat közvetlenül a szelvényértékekből építjük. (Visszakereséssel
   // nem lehet: a csomópont közelében a másik út kerülhet közelebb, és
   // akkor azt az utat kapnánk vissza.)
-  const aEleje = legkozelebbiSzelvenyen(net, ra, honnan);
-  const bVege = legkozelebbiSzelvenyen(net, rb, hova);
-  if (!aEleje || !bVege) return null;
   const egyik = szakaszVonalKm(net, ra, aEleje.km, best.a.km);
   const masik = szakaszVonalKm(net, rb, best.b.km, bVege.km);
   const pts = [...egyik, ...masik];
   if (pts.length < 2) return null;
-  // józansági próba: a kerülő nem lehet sokszorosa a légvonalnak
-  if (trackLengthOf(pts) > Math.max(1200, legvonal * 4)) return null;
+  // józansági próbák: a kerülő nem lehet sokszorosa a légvonalnak, és a
+  // végének tényleg a következő szakasz elejénél kell lennie
+  if (trackLengthOf(pts) > Math.max(1500, legvonal * 2.5)) return null;
+  const veg = pts[pts.length - 1];
+  if (metersBetween(veg.lat, veg.lon, hova.lat, hova.lon) > 1200) return null;
   return pts;
 }
 
@@ -13278,6 +13291,14 @@ class TrackEditor {
     this.draw();
     this.renderPanel();
     toast(`Megrajzolva: ${ki.reszek.length} szakasz, ${formatDistance(utonHossz)} az utakon.`);
+
+    // kérésre rögtön rá is illesztjük a valódi úthálózatra
+    if (this.illesztMajd) {
+      this.illesztMajd = false;
+      this.selectedDrawn = szakaszId;
+      this.renderPanel();
+      await this.illesztUtra();
+    }
   }
 
   /**
@@ -13311,8 +13332,14 @@ class TrackEditor {
         const hely = u.telepules ? u.telepules + ': ' : '';
         sorok.push(u.megrajzolva
           ? `  ${hely}${u.nevek.join(' → ')} — megrajzolva, ${formatDistance(u.hossz)}`
-          : `  ${hely}${u.nevek.join(' → ')} — ezt a részt kézzel kell megrajzolni`);
+          : u.tervezett
+            ? `  ${hely}${u.nevek.join(' → ')} — az útvonaltervező útján, ${formatDistance(u.hossz)}`
+            : `  ${hely}${u.nevek.join(' → ')} — ezt a részt kézzel kell megrajzolni`);
         if (!u.megrajzolva && u.oka) sorok.push('    ' + utcaHibaSzoveg(u));
+        if (u.tervezett) {
+          sorok.push('    Ez valódi utakon megy, de nem biztos, hogy pont a '
+            + 'megadott utcákon — ellenőrizze a térképen.');
+        }
       }
       if (utcasok.some((u) => u.megrajzolva)) {
         sorok.push('Az utcák vonala nyílt térképadatból (OpenStreetMap) van — '
@@ -13353,10 +13380,15 @@ class TrackEditor {
     // ha az online kiegészítéssel többre mennénk, egy gombbal elérhető
     const online = this.road.online && this.road.online.set;
     const segitene = !ki.online && (utcasok.some((u) => !u.megrajzolva) || ugrasok.length);
-    const kezzel = utcasok.find((u) => !u.megrajzolva && u.hol && u.hol.lat != null);
+    const kezzel = utcasok.find((u) => !u.megrajzolva && !u.tervezett && u.hol && u.hol.lat != null);
     const extra = [];
     if (online && segitene) {
       extra.push({ text: '🌐 Online kiegészítés be, és újra', value: 'online', danger: false });
+    }
+    // Az országos adat kilométerenként ad egy pontot, ezért a vonal kanyarban
+    // levágja a kanyart. Itt mindjárt felajánljuk a valódi útra illesztést.
+    if (this.road.illeszt) {
+      extra.push({ text: '🛣️ Megrajzolom, útra illesztve', value: 'illeszt', danger: false });
     }
     if (kezzel) {
       extra.push({ text: '✏️ Megrajzolom kézzel', value: 'kezzel', danger: false });
@@ -13371,6 +13403,8 @@ class TrackEditor {
     if (ok === 'online') return 'online';
     // kézi rajzolás: az útvonal megrajzolása után a hiányzó részre ugrunk
     if (ok === 'kezzel') { this.kezzelIde = kezzel; return true; }
+    // megrajzolás, majd rögtön ráillesztés a valódi úthálózatra
+    if (ok === 'illeszt') { this.illesztMajd = true; return true; }
     return ok ? true : null;
   }
 
@@ -15738,6 +15772,16 @@ async function openTrackEditor() {
                 jelentes.miert = vonal.miert || '';
                 jelentes.talalt = vonal.talalt || [];
                 jelentes.hianyzo = vonal.hianyzo || [];
+                // Ha a megnevezett utcák nem jöttek össze, legalább valódi
+                // utakon menjen át a belterületen, ne egyenesben a házak
+                // között. Ez az útvonaltervező útja, nem feltétlenül a
+                // listában megadott utcasor — ezért külön jelezzük.
+                const terv = await routeOnline(honnan, hova);
+                if (terv && terv.length) {
+                  alap.pts.splice(r.kezdet, 0, ...terv);
+                  jelentes.tervezett = true;
+                  jelentes.hossz = Math.round(trackLength([honnan, ...terv, hova]));
+                }
               }
             } catch (_) { jelentes.oka = 'nincs-valasz'; }
           }

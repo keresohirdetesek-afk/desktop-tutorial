@@ -1852,6 +1852,16 @@ async function openTrackEditor() {
                 jelentes.miert = vonal.miert || '';
                 jelentes.talalt = vonal.talalt || [];
                 jelentes.hianyzo = vonal.hianyzo || [];
+                // Ha a megnevezett utcák nem jöttek össze, legalább valódi
+                // utakon menjen át a belterületen, ne egyenesben a házak
+                // között. Ez az útvonaltervező útja, nem feltétlenül a
+                // listában megadott utcasor — ezért külön jelezzük.
+                const terv = await routeOnline(honnan, hova);
+                if (terv && terv.length) {
+                  alap.pts.splice(r.kezdet, 0, ...terv);
+                  jelentes.tervezett = true;
+                  jelentes.hossz = Math.round(trackLength([honnan, ...terv, hova]));
+                }
               }
             } catch (_) { jelentes.oka = 'nincs-valasz'; }
           }

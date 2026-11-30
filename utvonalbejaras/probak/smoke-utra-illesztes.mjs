@@ -87,6 +87,41 @@ const vegul = await allapot();
 ok(vegul.pontok === elotte.pontok, 'a visszaállítás nem hozta vissza az eredetit: ' + JSON.stringify(vegul));
 ok(vegul.eredeti === 0, 'visszaállítás után is ott maradt az eredeti másolat');
 
+/* ---------- a beolvasó ablakból egy gombbal: megrajzolom, útra illesztve */
+{
+  await p.click('#trackedit-modes .mode[data-mode="kozut"]');
+  await p.waitForSelector('#f-szoveg');
+  await p.fill('#f-szoveg', '81 45 -> 27 km');
+  await p.click('.modal-backdrop .modal-actions .btn.primary');
+  await p.waitForSelector('.modal-backdrop .modal-text', { timeout: 60000 });
+  const extrak = await p.$$eval('.modal-backdrop .modal-extra', (ns) => ns.map((n) => n.textContent));
+  ok(extrak.some((t) => /útra illesztve/.test(t)),
+    'a beolvasó ablakban nincs „megrajzolom, útra illesztve” gomb: ' + JSON.stringify(extrak));
+  await p.click('.modal-backdrop button.modal-extra:has-text("útra illesztve")');
+  // előbb megrajzolja, majd magától jön az illesztés eredménye
+  await p.waitForFunction(
+    () => /Illesztve az úthoz/.test((document.querySelector('.modal-backdrop .modal-title') || {}).textContent || ''),
+    null, { timeout: 60000 },
+  ).catch(() => {});
+  const cim3 = await p.$eval('.modal-backdrop .modal-title', (n) => n.textContent).catch(() => '');
+  ok(/Illesztve az úthoz/.test(cim3), 'a gomb után nem futott le az illesztés: ' + cim3);
+  await p.click('.modal-backdrop .modal-actions .btn.primary');
+  await p.waitForTimeout(1000);
+  const ujak = await p.evaluate(() => new Promise((res) => {
+    const r = indexedDB.open('utvonalbejaras');
+    r.onsuccess = () => {
+      const t = r.result.transaction('sessions').objectStore('sessions').getAll();
+      t.onsuccess = () => {
+        const s = t.result[t.result.length - 1];
+        const d = (s.drawn || [])[(s.drawn || []).length - 1] || {};
+        res({ illesztett: (d.pts || []).filter((q) => q.illesztett).length, eredeti: (d.eredetiPts || []).length });
+      };
+    };
+  }));
+  ok(ujak.illesztett > 0, 'az új szakasz nem lett illesztve: ' + JSON.stringify(ujak));
+  ok(ujak.eredeti > 0, 'nem maradt meg az eredeti vonal: ' + JSON.stringify(ujak));
+}
+
 await b.close();
 console.log(hiba.length ? '❌\n' + hiba.join('\n') : '✅ útra illesztés: nincs hiba');
 process.exit(hiba.length ? 1 : 0);

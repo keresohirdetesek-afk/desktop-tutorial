@@ -849,27 +849,38 @@ function szakaszVonalKm(net, ri, kmTol, kmIg) {
  *
  * @returns {Array<{lat:number, lon:number}>|null}
  */
-function csomopontVonal(net, honnan, hova, utA, utB, maxCsomo = 450) {
+const CSOMO_TAV = 400;        // ennél távolabb a két út nem csomópont
+const CSOMO_SETA = 2500;      // ennyit megyünk legfeljebb az úton a csomópontig
+const CSOMO_HEZAG = 4000;     // ekkora hézagnál már nem csomópontról van szó
+
+function csomopontVonal(net, honnan, hova, utA, utB) {
   const ra = utIndexe(net, utA);
   const rb = utIndexe(net, utB);
   if (ra < 0 || rb < 0 || ra === rb) return null;
 
   const legvonal = metersBetween(honnan.lat, honnan.lon, hova.lat, hova.lon);
-  const kozep = { lat: (honnan.lat + hova.lat) / 2, lon: (honnan.lon + hova.lon) / 2 };
-  const sugar = Math.max(2000, legvonal * 2);
+  // Nagy hézagnál nem csomópont hiányzik, hanem egy egész szakasz: ilyenkor
+  // a „legközelebbi találkozás” könnyen a fél ország másik végén lenne.
+  if (legvonal > CSOMO_HEZAG) return null;
 
-  // a két út pontjai a hézag környékén (messzebb nem keresünk csomópontot)
-  const pontok = (ri) => {
+  const aEleje = legkozelebbiSzelvenyen(net, ra, honnan);
+  const bVege = legkozelebbiSzelvenyen(net, rb, hova);
+  if (!aEleje || !bVege) return null;
+
+  // Csak a két szakaszvég SZELVÉNYE körüli pontok jöhetnek szóba. Enélkül
+  // két párhuzamos út (pl. M0 és M5) bárhol „legközelebb kerülhet”, és
+  // tízkilométeres kitérő keletkezne.
+  const pontok = (ri, km0) => {
     const ki = [];
     for (let i = 0; i < net.segRoad.length; i++) {
       if (net.segRoad[i] !== ri || !isFinite(net.segKm[i])) continue;
-      if (metersBetween(kozep.lat, kozep.lon, net.aLat[i], net.aLon[i]) > sugar) continue;
+      if (Math.abs(net.segKm[i] - km0) > CSOMO_SETA) continue;
       ki.push({ lat: net.aLat[i], lon: net.aLon[i], km: net.segKm[i] });
     }
     return ki;
   };
-  const A = pontok(ra);
-  const B = pontok(rb);
+  const A = pontok(ra, aEleje.km);
+  const B = pontok(rb, bVege.km);
   if (!A.length || !B.length) return null;
 
   let best = null;
@@ -879,20 +890,22 @@ function csomopontVonal(net, honnan, hova, utA, utB, maxCsomo = 450) {
       if (!best || d < best.d) best = { d, a, b };
     }
   }
-  if (!best || best.d > maxCsomo) return null;        // nem találkozik a két út
+  // csak akkor van értelme, ha a két út tényleg összeér, és közelebb,
+  // mint amilyen messze a két szakaszvég van egymástól
+  if (!best || best.d > CSOMO_TAV || best.d >= legvonal) return null;
 
   // A vonalat közvetlenül a szelvényértékekből építjük. (Visszakereséssel
   // nem lehet: a csomópont közelében a másik út kerülhet közelebb, és
   // akkor azt az utat kapnánk vissza.)
-  const aEleje = legkozelebbiSzelvenyen(net, ra, honnan);
-  const bVege = legkozelebbiSzelvenyen(net, rb, hova);
-  if (!aEleje || !bVege) return null;
   const egyik = szakaszVonalKm(net, ra, aEleje.km, best.a.km);
   const masik = szakaszVonalKm(net, rb, best.b.km, bVege.km);
   const pts = [...egyik, ...masik];
   if (pts.length < 2) return null;
-  // józansági próba: a kerülő nem lehet sokszorosa a légvonalnak
-  if (trackLengthOf(pts) > Math.max(1200, legvonal * 4)) return null;
+  // józansági próbák: a kerülő nem lehet sokszorosa a légvonalnak, és a
+  // végének tényleg a következő szakasz elejénél kell lennie
+  if (trackLengthOf(pts) > Math.max(1500, legvonal * 2.5)) return null;
+  const veg = pts[pts.length - 1];
+  if (metersBetween(veg.lat, veg.lon, hova.lat, hova.lon) > 1200) return null;
   return pts;
 }
 

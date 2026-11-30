@@ -1005,6 +1005,14 @@ export class TrackEditor {
     this.draw();
     this.renderPanel();
     toast(`Megrajzolva: ${ki.reszek.length} szakasz, ${formatDistance(utonHossz)} az utakon.`);
+
+    // kérésre rögtön rá is illesztjük a valódi úthálózatra
+    if (this.illesztMajd) {
+      this.illesztMajd = false;
+      this.selectedDrawn = szakaszId;
+      this.renderPanel();
+      await this.illesztUtra();
+    }
   }
 
   /**
@@ -1038,8 +1046,14 @@ export class TrackEditor {
         const hely = u.telepules ? u.telepules + ': ' : '';
         sorok.push(u.megrajzolva
           ? `  ${hely}${u.nevek.join(' → ')} — megrajzolva, ${formatDistance(u.hossz)}`
-          : `  ${hely}${u.nevek.join(' → ')} — ezt a részt kézzel kell megrajzolni`);
+          : u.tervezett
+            ? `  ${hely}${u.nevek.join(' → ')} — az útvonaltervező útján, ${formatDistance(u.hossz)}`
+            : `  ${hely}${u.nevek.join(' → ')} — ezt a részt kézzel kell megrajzolni`);
         if (!u.megrajzolva && u.oka) sorok.push('    ' + utcaHibaSzoveg(u));
+        if (u.tervezett) {
+          sorok.push('    Ez valódi utakon megy, de nem biztos, hogy pont a '
+            + 'megadott utcákon — ellenőrizze a térképen.');
+        }
       }
       if (utcasok.some((u) => u.megrajzolva)) {
         sorok.push('Az utcák vonala nyílt térképadatból (OpenStreetMap) van — '
@@ -1080,10 +1094,15 @@ export class TrackEditor {
     // ha az online kiegészítéssel többre mennénk, egy gombbal elérhető
     const online = this.road.online && this.road.online.set;
     const segitene = !ki.online && (utcasok.some((u) => !u.megrajzolva) || ugrasok.length);
-    const kezzel = utcasok.find((u) => !u.megrajzolva && u.hol && u.hol.lat != null);
+    const kezzel = utcasok.find((u) => !u.megrajzolva && !u.tervezett && u.hol && u.hol.lat != null);
     const extra = [];
     if (online && segitene) {
       extra.push({ text: '🌐 Online kiegészítés be, és újra', value: 'online', danger: false });
+    }
+    // Az országos adat kilométerenként ad egy pontot, ezért a vonal kanyarban
+    // levágja a kanyart. Itt mindjárt felajánljuk a valódi útra illesztést.
+    if (this.road.illeszt) {
+      extra.push({ text: '🛣️ Megrajzolom, útra illesztve', value: 'illeszt', danger: false });
     }
     if (kezzel) {
       extra.push({ text: '✏️ Megrajzolom kézzel', value: 'kezzel', danger: false });
@@ -1098,6 +1117,8 @@ export class TrackEditor {
     if (ok === 'online') return 'online';
     // kézi rajzolás: az útvonal megrajzolása után a hiányzó részre ugrunk
     if (ok === 'kezzel') { this.kezzelIde = kezzel; return true; }
+    // megrajzolás, majd rögtön ráillesztés a valódi úthálózatra
+    if (ok === 'illeszt') { this.illesztMajd = true; return true; }
     return ok ? true : null;
   }
 
