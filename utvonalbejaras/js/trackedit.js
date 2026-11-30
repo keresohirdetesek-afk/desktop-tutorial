@@ -970,14 +970,19 @@ export class TrackEditor {
 
     const utonHossz = ki.reszek.reduce((sum, r) => sum + r.hossz, 0);
     const szakaszId = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    // a szakasz neve az engedély két vége legyen, ha megvan a listából
+    const veg = ki.indulo && ki.cel ? `${ki.indulo} → ${ki.cel}`
+      : (ki.indulo || ki.cel || null);
     this.drawn.push({
       id: szakaszId,
-      name: 'Közút által kijelölt útvonal',
+      name: veg ? `Közút: ${veg}` : 'Közút által kijelölt útvonal',
       note: ki.reszek.map((r) => `${r.ut} ${kmSzoveg(r.tol)}–${kmSzoveg(r.ig)} km`).join(', '),
       pts: ki.pts,
       kijelolt: true,
+      indulo: ki.indulo || null,
+      cel: ki.cel || null,
     });
-    await this.onApply({ drawn: this.drawn });
+    await this.onApply({ drawn: this.drawn, utvonal: { indulo: ki.indulo, cel: ki.cel } });
     this.dirty = true;
     const ide = this.kezzelIde;
     this.kezzelIde = null;
@@ -1026,6 +1031,10 @@ export class TrackEditor {
     const ugrasok = ki.reszek.filter((r) => r.ugras > 1500);
     const atvezetesek = ki.reszek.filter((r) => r.atvezetes);
     const sorok = [
+      // az engedély két vége: a listából olvassuk ki
+      ...(ki.indulo || ki.cel
+        ? [`${ki.indulo || '?'}  →  ${ki.cel || '?'}`, '']
+        : []),
       `${ki.reszek.length - atvezetesek.length} szakasz · ${formatDistance(utonHossz)} az utakon`
         + ` · ${ki.pts.length} pont`,
       `A megrajzolt vonal ${formatDistance(hossz)}, mert a szakaszok közötti `

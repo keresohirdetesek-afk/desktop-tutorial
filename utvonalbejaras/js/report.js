@@ -534,6 +534,9 @@ export async function buildReport(session, points, items, opts = {}, progress = 
   ${lic.watermark ? `<div class="watermark" aria-hidden="true">${rEsc(lic.watermark)}</div>` : ''}
   <h1>Útvonalbejárási jegyzőkönyv</h1>
   <p class="sub">${rEsc(session.name)} · bejárás ideje: ${dt(session.created)} · készült: ${dt(Date.now())}</p>
+  ${session.utvonal && (session.utvonal.indulo || session.utvonal.cel)
+    ? `<p class="sub"><b>Útvonal:</b> ${rEsc(session.utvonal.indulo || '?')} → ${rEsc(session.utvonal.cel || '?')}</p>`
+    : ''}
   ${lic.line ? `<p class="licence${lic.watermark ? ' invalid' : ''}">${rEsc(lic.line)}</p>` : ''}
 
   ${vehicleRows.length ? `<h2>Szerelvény adatai</h2>

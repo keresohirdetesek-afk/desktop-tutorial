@@ -689,6 +689,10 @@ function utcaNeve(darab) {
 const ALLOMAS_SOR =
   /^\s*(?:induló|indulási|kiindulási|kezdő|cél|vég|fel\s*-?\s*rakó|le\s*-?\s*rakó|rakodó|feladó|címzett|telephely)\w*\s*(?:állomás|hely|pont|cím)?\s*:/i;
 
+// Az induló és a cél állomás: a név a kettőspont után áll.
+const INDULO_SOR = /^\s*(?:induló|indulási|kiindulási|kezdő|fel\s*-?\s*rakó|feladó)\w*\s*(?:állomás|hely|pont|cím)?\s*:\s*(.+)$/i;
+const CEL_SOR = /^\s*(?:cél|vég|le\s*-?\s*rakó|címzett)\w*\s*(?:állomás|hely|pont|cím)?\s*:\s*(.+)$/i;
+
 /**
  * Utcás átvezetés sora: „Mór, Ipar u. - Hammerstein u. - Mester u.”
  * @returns {{telepules: string|null, nevek: string[]}|null}
@@ -723,6 +727,8 @@ export function parseKijeloltUtvonal(szoveg) {
   const szakaszok = [];
   const kihagyott = [];
   const utcasok = [];
+  let indulo = null;                 // „Induló állomás: Hegyeshalom-határ(BE)”
+  let cel = null;                    // „Célállomás: Nagylak ap. határ (KI)”
   // A szakaszok közé szövegesen írt átvezetések, pl.
   // „Tata - 8139. sz. út - Komárom” — ezekből az útszám kell, mert ezen az
   // úton megy az összekötés a két szelvényezett szakasz között.
@@ -734,6 +740,11 @@ export function parseKijeloltUtvonal(szoveg) {
     if (!sor) continue;
     const m = SZAKASZ_MINTA.exec(sor);
     if (!m) {
+      // az induló és a cél állomás neve: ez az útvonal két vége
+      const ind = INDULO_SOR.exec(sor);
+      const cl = CEL_SOR.exec(sor);
+      if (ind && !indulo) indulo = ind[1].trim();
+      if (cl && !cel) cel = cl[1].trim();
       for (const t of sor.matchAll(ATVEZETO)) fuggo.push(t[1]);
       // belterületi átvezetés utcanevekkel: ezt nem hagyjuk ki, külön kezeljük
       const utcas = fuggo.length ? null : parseUtcasSor(sor);
@@ -761,7 +772,7 @@ export function parseKijeloltUtvonal(szoveg) {
   }
   // utcasor a lista legvégén: nincs mihez kötni, ezért kihagyottként jelezzük
   if (fuggoUtcak && utcasok.length) kihagyott.push(utcasok[utcasok.length - 1].sor);
-  return { szakaszok, kihagyott, utcasok };
+  return { szakaszok, kihagyott, utcasok, indulo, cel };
 }
 
 /** Egy pontsor hossza méterben. */

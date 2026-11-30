@@ -649,6 +649,9 @@ function renderMeta() {
   if (len.gaps) {
     rows.push(['GPS-kimaradás', `${len.gaps} db · ${formatDistance(len.gap)} ismeretlen szakasz`]);
   }
+  if (s.utvonal && (s.utvonal.indulo || s.utvonal.cel)) {
+    rows.push(['Útvonal', `${s.utvonal.indulo || '?'} → ${s.utvonal.cel || '?'}`]);
+  }
   if ((s.akadalyok || []).length) {
     const pipas = (s.akadalyok || [])
       .filter((a) => (s.akadalyPipak || {})[a.kulcs] && s.akadalyPipak[a.kulcs].ellenorizve).length;
@@ -1812,9 +1815,9 @@ async function openTrackEditor() {
       kijelolt: async (szoveg) => {
         const net = await roadNetwork();
         if (!net) return null;
-        const { szakaszok, kihagyott, utcasok } = parseKijeloltUtvonal(szoveg);
+        const { szakaszok, kihagyott, indulo, cel } = parseKijeloltUtvonal(szoveg);
         if (!szakaszok.length) {
-          return { pts: [], reszek: [], hiany: [], szakaszok, kihagyott, utcasok: [] };
+          return { pts: [], reszek: [], hiany: [], szakaszok, kihagyott, utcasok: [], indulo, cel };
         }
         const alap = utvonalSzelvenyekbol(net, szakaszok);
 
@@ -1889,16 +1892,20 @@ async function openTrackEditor() {
           alap.pts = ki;
         }
         return {
-          ...alap, onlineKitoltes, szakaszok, kihagyott,
+          ...alap, onlineKitoltes, szakaszok, kihagyott, indulo, cel,
           utcasok: utcasAtvezetes, online: onlineRouting(),
         };
       },
     },
-    onApply: async ({ updated, deleted, drawn }) => {
+    onApply: async ({ updated, deleted, drawn, utvonal }) => {
       if (updated) await db.updatePoints(updated);
       if (deleted) await db.deletePoints(deleted);
       if (state.session) {
         if (drawn) state.session.drawn = drawn;
+        // az engedély két vége (induló és cél állomás) a bejáráshoz tartozik
+        if (utvonal && (utvonal.indulo || utvonal.cel)) {
+          state.session.utvonal = { indulo: utvonal.indulo || null, cel: utvonal.cel || null };
+        }
         const len = lengthByStatus(state.points);
         state.session.stats = {
           ...(state.session.stats || {}),

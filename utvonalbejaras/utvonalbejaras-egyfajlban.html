@@ -6230,6 +6230,9 @@ async function buildReport(session, points, items, opts = {}, progress = () => {
   ${lic.watermark ? `<div class="watermark" aria-hidden="true">${rEsc(lic.watermark)}</div>` : ''}
   <h1>Útvonalbejárási jegyzőkönyv</h1>
   <p class="sub">${rEsc(session.name)} · bejárás ideje: ${dt(session.created)} · készült: ${dt(Date.now())}</p>
+  ${session.utvonal && (session.utvonal.indulo || session.utvonal.cel)
+    ? `<p class="sub"><b>Útvonal:</b> ${rEsc(session.utvonal.indulo || '?')} → ${rEsc(session.utvonal.cel || '?')}</p>`
+    : ''}
   ${lic.line ? `<p class="licence${lic.watermark ? ' invalid' : ''}">${rEsc(lic.line)}</p>` : ''}
 
   ${vehicleRows.length ? `<h2>Szerelvény adatai</h2>
@@ -8243,6 +8246,10 @@ function utcaNeve(darab) {
 const ALLOMAS_SOR =
   /^\s*(?:induló|indulási|kiindulási|kezdő|cél|vég|fel\s*-?\s*rakó|le\s*-?\s*rakó|rakodó|feladó|címzett|telephely)\w*\s*(?:állomás|hely|pont|cím)?\s*:/i;
 
+// Az induló és a cél állomás: a név a kettőspont után áll.
+const INDULO_SOR = /^\s*(?:induló|indulási|kiindulási|kezdő|fel\s*-?\s*rakó|feladó)\w*\s*(?:állomás|hely|pont|cím)?\s*:\s*(.+)$/i;
+const CEL_SOR = /^\s*(?:cél|vég|le\s*-?\s*rakó|címzett)\w*\s*(?:állomás|hely|pont|cím)?\s*:\s*(.+)$/i;
+
 /**
  * Utcás átvezetés sora: „Mór, Ipar u. - Hammerstein u. - Mester u.”
  * @returns {{telepules: string|null, nevek: string[]}|null}
@@ -8277,6 +8284,8 @@ function parseKijeloltUtvonal(szoveg) {
   const szakaszok = [];
   const kihagyott = [];
   const utcasok = [];
+  let indulo = null;                 // „Induló állomás: Hegyeshalom-határ(BE)”
+  let cel = null;                    // „Célállomás: Nagylak ap. határ (KI)”
   // A szakaszok közé szövegesen írt átvezetések, pl.
   // „Tata - 8139. sz. út - Komárom” — ezekből az útszám kell, mert ezen az
   // úton megy az összekötés a két szelvényezett szakasz között.
@@ -8288,6 +8297,11 @@ function parseKijeloltUtvonal(szoveg) {
     if (!sor) continue;
     const m = SZAKASZ_MINTA.exec(sor);
     if (!m) {
+      // az induló és a cél állomás neve: ez az útvonal két vége
+      const ind = INDULO_SOR.exec(sor);
+      const cl = CEL_SOR.exec(sor);
+      if (ind && !indulo) indulo = ind[1].trim();
+      if (cl && !cel) cel = cl[1].trim();
       for (const t of sor.matchAll(ATVEZETO)) fuggo.push(t[1]);
       // belterületi átvezetés utcanevekkel: ezt nem hagyjuk ki, külön kezeljük
       const utcas = fuggo.length ? null : parseUtcasSor(sor);
@@ -8315,7 +8329,7 @@ function parseKijeloltUtvonal(szoveg) {
   }
   // utcasor a lista legvégén: nincs mihez kötni, ezért kihagyottként jelezzük
   if (fuggoUtcak && utcasok.length) kihagyott.push(utcasok[utcasok.length - 1].sor);
-  return { szakaszok, kihagyott, utcasok };
+  return { szakaszok, kihagyott, utcasok, indulo, cel };
 }
 
 /** Egy pontsor hossza méterben. */
@@ -13256,14 +13270,19 @@ class TrackEditor {
 
     const utonHossz = ki.reszek.reduce((sum, r) => sum + r.hossz, 0);
     const szakaszId = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    // a szakasz neve az engedély két vége legyen, ha megvan a listából
+    const veg = ki.indulo && ki.cel ? `${ki.indulo} → ${ki.cel}`
+      : (ki.indulo || ki.cel || null);
     this.drawn.push({
       id: szakaszId,
-      name: 'Közút által kijelölt útvonal',
+      name: veg ? `Közút: ${veg}` : 'Közút által kijelölt útvonal',
       note: ki.reszek.map((r) => `${r.ut} ${kmSzoveg(r.tol)}–${kmSzoveg(r.ig)} km`).join(', '),
       pts: ki.pts,
       kijelolt: true,
+      indulo: ki.indulo || null,
+      cel: ki.cel || null,
     });
-    await this.onApply({ drawn: this.drawn });
+    await this.onApply({ drawn: this.drawn, utvonal: { indulo: ki.indulo, cel: ki.cel } });
     this.dirty = true;
     const ide = this.kezzelIde;
     this.kezzelIde = null;
@@ -13312,6 +13331,10 @@ class TrackEditor {
     const ugrasok = ki.reszek.filter((r) => r.ugras > 1500);
     const atvezetesek = ki.reszek.filter((r) => r.atvezetes);
     const sorok = [
+      // az engedély két vége: a listából olvassuk ki
+      ...(ki.indulo || ki.cel
+        ? [`${ki.indulo || '?'}  →  ${ki.cel || '?'}`, '']
+        : []),
       `${ki.reszek.length - atvezetesek.length} szakasz · ${formatDistance(utonHossz)} az utakon`
         + ` · ${ki.pts.length} pont`,
       `A megrajzolt vonal ${formatDistance(hossz)}, mert a szakaszok közötti `
@@ -14569,6 +14592,9 @@ function renderMeta() {
   if (len.gaps) {
     rows.push(['GPS-kimaradás', `${len.gaps} db · ${formatDistance(len.gap)} ismeretlen szakasz`]);
   }
+  if (s.utvonal && (s.utvonal.indulo || s.utvonal.cel)) {
+    rows.push(['Útvonal', `${s.utvonal.indulo || '?'} → ${s.utvonal.cel || '?'}`]);
+  }
   if ((s.akadalyok || []).length) {
     const pipas = (s.akadalyok || [])
       .filter((a) => (s.akadalyPipak || {})[a.kulcs] && s.akadalyPipak[a.kulcs].ellenorizve).length;
@@ -15732,9 +15758,9 @@ async function openTrackEditor() {
       kijelolt: async (szoveg) => {
         const net = await roadNetwork();
         if (!net) return null;
-        const { szakaszok, kihagyott, utcasok } = parseKijeloltUtvonal(szoveg);
+        const { szakaszok, kihagyott, indulo, cel } = parseKijeloltUtvonal(szoveg);
         if (!szakaszok.length) {
-          return { pts: [], reszek: [], hiany: [], szakaszok, kihagyott, utcasok: [] };
+          return { pts: [], reszek: [], hiany: [], szakaszok, kihagyott, utcasok: [], indulo, cel };
         }
         const alap = utvonalSzelvenyekbol(net, szakaszok);
 
@@ -15809,16 +15835,20 @@ async function openTrackEditor() {
           alap.pts = ki;
         }
         return {
-          ...alap, onlineKitoltes, szakaszok, kihagyott,
+          ...alap, onlineKitoltes, szakaszok, kihagyott, indulo, cel,
           utcasok: utcasAtvezetes, online: onlineRouting(),
         };
       },
     },
-    onApply: async ({ updated, deleted, drawn }) => {
+    onApply: async ({ updated, deleted, drawn, utvonal }) => {
       if (updated) await db.updatePoints(updated);
       if (deleted) await db.deletePoints(deleted);
       if (state.session) {
         if (drawn) state.session.drawn = drawn;
+        // az engedély két vége (induló és cél állomás) a bejáráshoz tartozik
+        if (utvonal && (utvonal.indulo || utvonal.cel)) {
+          state.session.utvonal = { indulo: utvonal.indulo || null, cel: utvonal.cel || null };
+        }
         const len = lengthByStatus(state.points);
         state.session.stats = {
           ...(state.session.stats || {}),
