@@ -27,7 +27,7 @@ import { eovToWgs84, formatEov } from './eov.js';
 import { onlineRouting, setOnlineRouting, snapOnline, routeOnline, illesztOnline } from './utvonalterv.js';
 import { lookupOsm } from './utadat.js';
 import { utcaVonal } from './utcak.js';
-import { hatarPont, meroUtvonalon, meroAllomasok } from './hatarpont.js';
+import { hatarPont, hatarPontok, meroUtvonalon, meroAllomasok } from './hatarpont.js';
 import { naviterTerv } from './naviter.js';
 import { buildReport } from './report.js';
 import { buildMapPage } from './terkepfajl.js';
@@ -1130,6 +1130,22 @@ function utvonalSzakaszok() {
 }
 
 /**
+ * Melyik határátkelőre esik egy pont (1 km-en belül). Ebből derül ki a
+ * letöltött terv iránya: „Hegyeshalom-határ → Nagylak ap. határ”.
+ */
+async function hatarNeve(pont) {
+  if (!pont || pont.lat == null) return null;
+  const lista = await hatarPontok();
+  if (!lista) return null;
+  let best = null;
+  for (const h of lista.pontok) {
+    const t = trackLength([{ lat: h.lat, lon: h.lon }, pont]);
+    if (!best || t < best.t) best = { t, h };
+  }
+  return best && best.t < 1000 ? best.h.nev : null;
+}
+
+/**
  * Az útvonal két vége az engedély állomásnevei szerint.
  *
  * Az ÚVR helynevéhez (pl. „Hegyeshalom-határ(BE)”) tartozó koordinátát a
@@ -1896,6 +1912,11 @@ async function openTrackEditor() {
       illeszt: (pts, halad) => illesztOnline(pts, halad),
       // a Közút saját terve az engedély QR-kódjából
       naviter: (id) => naviterTerv(id),
+      // a vonal két vége: ha határátkelőre esik, a nevét is megmondjuk
+      vegpontNeve: async (elso, utolso) => ({
+        indulo: await hatarNeve(elso),
+        cel: await hatarNeve(utolso),
+      }),
       /**
        * A Közút által kijelölt útvonal (útszám + szelvénytartomány lista)
        * kirajzolása a betöltött úthálózatból.

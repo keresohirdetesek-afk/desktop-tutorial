@@ -57,6 +57,8 @@ const cim = await p.$eval('.modal-backdrop .modal-title', (n) => n.textContent);
 ok(/A Közút útvonala/.test(cim), 'nem a Közút tervét ajánlja: ' + cim);
 const szoveg = await p.$eval('.modal-backdrop .modal-text', (n) => n.textContent);
 ok(/382,0 km/.test(szoveg), 'nem írja ki a Közút szerinti hosszt: ' + szoveg);
+ok(/Hegyeshalom.*→.*Nagylak/.test(szoveg),
+  'nem mondja meg, melyik irányról van szó (a két vég határátkelője): ' + szoveg.split('\n')[0]);
 ok(/valódi utakon/.test(szoveg), 'nem mondja meg, mitől jobb ez: ' + szoveg);
 await p.click('.modal-backdrop .modal-actions .btn.primary');
 await p.waitForTimeout(1200);
@@ -74,7 +76,8 @@ const szakasz = await p.evaluate(() => new Promise((res) => {
   };
 }));
 ok(szakasz.pontok > 10, 'nem jött létre a terv vonala: ' + JSON.stringify(szakasz));
-ok(/Közút útvonala/.test(szakasz.nev || ''), 'rossz a szakasz neve: ' + szakasz.nev);
+ok(/Hegyeshalom/.test(szakasz.nev || '') && /Nagylak/.test(szakasz.nev || ''),
+  'a szakasz neve nem a két végpont: ' + szakasz.nev);
 ok(szakasz.naviter === '7ee6f724-eb16-4607-af2b-698eff0f737e', 'nem mentettük a terv azonosítóját');
 // a GeoJSON [hosszúság, szélesség] sorrendet jól fordítottuk-e
 ok(Math.abs(szakasz.elso.lat - 47.9244) < 0.01 && Math.abs(szakasz.elso.lon - 17.1109) < 0.01,

@@ -1062,9 +1062,16 @@ export class TrackEditor {
 
     const hossz = trackLength(terv.pts);
     const elteres = terv.km ? Math.abs(hossz / 1000 - terv.km) : 0;
+    // a két vég: ha határátkelő, nevezzük is meg — ebből látszik az irány
+    const vegek = this.road.vegpontNeve
+      ? await this.road.vegpontNeve(terv.pts[0], terv.pts[terv.pts.length - 1])
+      : null;
+    const iranySor = vegek && (vegek.indulo || vegek.cel)
+      ? `${vegek.indulo || '?'}  →  ${vegek.cel || '?'}\n` : '';
     const rendben = await modal({
       title: 'A Közút útvonala',
-      text: `${formatDistance(hossz)} · ${terv.pts.length} pont\n`
+      text: iranySor
+        + `${formatDistance(hossz)} · ${terv.pts.length} pont\n`
         + (terv.km ? `A Közút szerint ${String(terv.km.toFixed(1)).replace('.', ',')} km`
           + (elteres > 1 ? ` (az eltérés ${elteres.toFixed(1)} km)` : ' — egyezik') + '\n' : '')
         + '\nEz a Közút saját vonala: valódi utakon megy, belterületen is. '
@@ -1074,15 +1081,22 @@ export class TrackEditor {
     });
     if (!rendben) return true;
 
+    const nev = vegek && vegek.indulo && vegek.cel
+      ? `Közút: ${vegek.indulo} → ${vegek.cel}`
+      : 'Közút útvonala (terv)';
     this.drawn.push({
       id: 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-      name: 'Közút útvonala (terv)',
+      name: nev,
       note: `Naviter terv · ${terv.id}`,
       pts: terv.pts,
       kijelolt: true,
       naviter: terv.id,
     });
-    await this.onApply({ drawn: this.drawn });
+    await this.onApply({
+      drawn: this.drawn,
+      utvonal: vegek && (vegek.indulo || vegek.cel)
+        ? { indulo: vegek.indulo, cel: vegek.cel } : null,
+    });
     this.dirty = true;
     this.setMode('view', { quiet: true });
     this.mapView.reset();
