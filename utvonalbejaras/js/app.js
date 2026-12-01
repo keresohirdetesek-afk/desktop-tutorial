@@ -4689,6 +4689,8 @@ function bind() {
     await markPoint();
   });
   $('#akadalyok-close').addEventListener('click', zarAkadalyok);
+  $('#home-verzio').addEventListener('click', frissitestKeres);
+  verzioFrissit();                      // a futó változat rögtön látszódjon
   $('#live-utcakep').addEventListener('click', () => {
     const p = recorder && recorder.current;
     if (!p || p.lat == null) { toast('Nincs friss GPS-pozíció.', 'error'); return; }
@@ -4850,6 +4852,7 @@ async function init() {
       roadNet = res.net;
     }
     helyzetUjraszamol();
+    verzioFrissit();                 // az adat dátuma is látszódjon
   }).catch(() => { /* enélkül is működik minden más */ });
 
   // hidak, korlátozások, burkolat, kezelő — háttérben, csendben
@@ -4861,9 +4864,137 @@ async function init() {
   }
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     navigator.serviceWorker.register('sw.js')
-      .then(() => checkOfflineReady())
+      .then(() => { checkOfflineReady(); verzioFrissit(); })
       .catch((err) => setOfflineStatus('Offline készenlét: nem sikerült beállítani (' + err.message + ').', true));
   }
+}
+
+/* ------------------------------------------------ melyik változat fut */
+
+/**
+ * A futó változat a gyorsítótár nevéből (pl. „utvonalbejaras-v73”).
+ * Így nincs külön verziószám, amit el lehetne felejteni átírni: mindig
+ * az látszik, ami ténylegesen le van töltve a készülékre.
+ */
+async function futoVerzio() {
+  try {
+    if (!('caches' in window)) return null;
+    const nevek = await caches.keys();
+    const szamok = nevek
+      .map((n) => /^utvonalbejaras-v(\d+)$/.exec(n))
+      .filter(Boolean)
+      .map((m) => Number(m[1]));
+    if (!szamok.length) return null;
+    return 'v' + Math.max(...szamok);
+  } catch (_) {
+    return null;
+  }
+}
+
+/** A beépített adatok készültének dátuma (ami épp be van töltve). */
+async function adatDatumok() {
+  const ki = [];
+  const net = roadNet === undefined ? null : roadNet;
+  if (net && net.beepitettKeszult) ki.push('úthálózat: ' + net.beepitettKeszult);
+  const sz = szakaszAdatKeszult();
+  if (sz) ki.push('hidak, korlátozások: ' + sz);
+  return ki;
+}
+
+/** Melyik változat szolgálja ki EZT az oldalt (a futó service worker). */
+function futoSwVerzio() {
+  const sw = navigator.serviceWorker && navigator.serviceWorker.controller;
+  if (!sw) return Promise.resolve(null);
+  return new Promise((kesz) => {
+    try {
+      const csatorna = new MessageChannel();
+      const ido = setTimeout(() => kesz(null), 2500);
+      csatorna.port1.onmessage = (e) => {
+        clearTimeout(ido);
+        const v = e.data && e.data.version ? String(e.data.version) : '';
+        kesz(v.replace('utvonalbejaras-', '') || null);
+      };
+      sw.postMessage({ type: 'status' }, [csatorna.port2]);
+    } catch (_) {
+      kesz(null);
+    }
+  });
+}
+
+/** A kezdőlap alján lévő változat-sor feltöltése. */
+async function verzioFrissit() {
+  const fo = $('#home-verzio-fo');
+  const alc = $('#home-verzio-alc');
+  const sor = $('#home-verzio');
+  if (!fo || !alc) return;
+
+  const futo = await futoSwVerzio();
+  const letoltott = await futoVerzio();
+  fo.textContent = 'Útvonalbejárás ' + (futo || letoltott || '');
+
+  const reszek = await adatDatumok();
+  // ha a letöltött újabb, mint ami fut, csak újratöltés kell hozzá
+  const szam = (v) => Number(String(v || '').replace(/[^0-9]/g, '')) || 0;
+  const vanUjabb = futo && letoltott && szam(letoltott) > szam(futo);
+  if (sor) sor.classList.toggle('uj', !!vanUjabb);
+  if (vanUjabb) {
+    alc.textContent = `új változat letöltve (${letoltott}) — koppintson az átállásra`;
+    return;
+  }
+  if (!futo && !letoltott) reszek.unshift('a böngészőből fut (nincs offline másolat)');
+  reszek.push('koppintson a frissítés kereséséhez');
+  alc.textContent = reszek.join(' · ');
+}
+
+/**
+ * Frissítés keresése. Ha a letöltött változat újabb, mint amelyik épp fut,
+ * csak újra kell tölteni az oldalt — a felhasználónak ne kelljen kitalálnia,
+ * hogy az appot be kell zárni és újranyitni.
+ */
+async function frissitestKeres() {
+  const alc = $('#home-verzio-alc');
+  if (!('serviceWorker' in navigator)) {
+    toast('Ez a böngésző nem tud offline frissítést kezelni.', 'error');
+    return;
+  }
+  const szam = (v) => Number(String(v || '').replace(/[^0-9]/g, '')) || 0;
+  const futo = await futoSwVerzio();
+  if (szam(await futoVerzio()) > szam(futo)) { await atallas(); return; }
+
+  if (alc) alc.textContent = 'frissítés keresése…';
+  try {
+    const reg = await navigator.serviceWorker.getRegistration();
+    if (!reg) {
+      toast('Még nincs offline másolat — töltse újra az oldalt.');
+      await verzioFrissit();
+      return;
+    }
+    await reg.update();
+    // a telepítés pár másodperc: megvárjuk, hogy lássuk, lett-e újabb
+    for (let i = 0; i < 12; i++) {
+      if (szam(await futoVerzio()) > szam(futo)) { await atallas(); return; }
+      await new Promise((r) => setTimeout(r, 500));
+    }
+    await verzioFrissit();
+    toast(futo ? `Ez a legfrissebb változat (${futo}).` : 'Nincs újabb változat.');
+  } catch (e) {
+    toast('A frissítés keresése nem sikerült: ' + (e && e.message ? e.message : 'ismeretlen hiba'), 'error');
+    await verzioFrissit();
+  }
+}
+
+/** Átállás a már letöltött új változatra (újratöltéssel). */
+async function atallas() {
+  await verzioFrissit();
+  const ok = await modal({
+    title: 'Új változat érkezett',
+    text: 'Letöltődött egy frissebb változat. Átálljak rá most? '
+      + 'Az oldal újratöltődik, a mentett bejárások megmaradnak.',
+    okText: 'Átállok',
+    cancelText: 'Később',
+  });
+  if (!ok) return;
+  location.reload();
 }
 
 function setOfflineStatus(text, warn = false) {
