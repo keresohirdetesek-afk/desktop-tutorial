@@ -28,6 +28,7 @@ import { onlineRouting, setOnlineRouting, snapOnline, routeOnline, illesztOnline
 import { lookupOsm } from './utadat.js';
 import { utcaVonal } from './utcak.js';
 import { hatarPont, meroUtvonalon, meroAllomasok } from './hatarpont.js';
+import { naviterTerv } from './naviter.js';
 import { buildReport } from './report.js';
 import { buildMapPage } from './terkepfajl.js';
 import { KozutDocs, parseKeresoSzoveg, toClipboard, UTSZAM_KERESO, keresoUrl } from './kozut.js';
@@ -1893,6 +1894,8 @@ async function openTrackEditor() {
       routeReady: () => !!roadNet || onlineRouting(),
       // durva (szelvények szerinti) vonal ráillesztése a valódi úthálózatra
       illeszt: (pts, halad) => illesztOnline(pts, halad),
+      // a Közút saját terve az engedély QR-kódjából
+      naviter: (id) => naviterTerv(id),
       /**
        * A Közút által kijelölt útvonal (útszám + szelvénytartomány lista)
        * kirajzolása a betöltött úthálózatból.

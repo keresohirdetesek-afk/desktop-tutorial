@@ -13,6 +13,7 @@ import {
 import { onTileLoad, setTilesEnabled, tilesEnabled, cachedTileCount } from './tiles.js';
 import { MapView, clampZoom } from './terkepnezet.js';
 import { $, el, toast, modal } from './ui.js';
+import { naviterId } from './naviter.js';
 
 /** Miért nem sikerült az utcás átvezetés — és mit lehet tenni. */
 function utcaHibaSzoveg(u) {
@@ -915,7 +916,8 @@ export class TrackEditor {
     // ezért csak egy sor marad kint, a többi lenyitható.
     const res = await modal({
       title: 'A Közút által kijelölt útvonal',
-      text: 'Másolja ide a szakaszlistát — soronként egy szakasz.',
+      text: 'Másolja ide az engedély QR-kódjának linkjét, vagy a szakaszlistát '
+        + '(soronként egy szakasz).',
       fields: [{
         name: 'szoveg',
         label: 'Szakaszok',
@@ -926,7 +928,11 @@ export class TrackEditor {
       }],
       reszletek: {
         cim: 'Milyen sorokat ismer fel?',
-        szoveg: 'Szakasz: útszám, kezdő és vég km szelvény.\n'
+        szoveg: 'QR-kód linkje (ez a legjobb): az engedélyen lévő „Útvonal” '
+          + 'QR-kódot beolvasva kapott cím — ilyenkor a Közút saját vonalát '
+          + 'töltöm le, valódi utakon, belterületen is.\n'
+          + '    https://naviter.kozut.hu/manual-planning?externalPlanId=…\n\n'
+          + 'Szakasz: útszám, kezdő és vég km szelvény.\n'
           + '    51 179 -> 159 km\n'
           + '    M44 44 -> 57 km\n'
           + 'A szelvény km+m alakban is jöhet: 813 7+371 -> 8+89 km.\n\n'
@@ -938,6 +944,14 @@ export class TrackEditor {
       okText: 'Beolvasás',
     });
     if (!res || !res.szoveg) return;
+
+    // Az engedélyen lévő QR-kód (vagy a belőle kapott cím) a Közút saját
+    // tervét adja: valódi utakon, belterületen is. Ha ilyet kaptunk, azt
+    // töltjük le — nem kell a szelvényekből visszafejteni.
+    if (this.road.naviter && naviterId(res.szoveg)) {
+      if (await this.naviterBeolvas(res.szoveg)) return;
+      // ha nem sikerült, essünk vissza a szelvénylistás feldolgozásra
+    }
 
     toast('Útvonal összeállítása a szelvényekből…');
     let ki = await this.road.kijelolt(res.szoveg);
@@ -1024,6 +1038,58 @@ export class TrackEditor {
       this.renderPanel();
       await this.illesztUtra();
     }
+  }
+
+  /**
+   * A Közút saját tervének beolvasása az engedély QR-kódjából (vagy a
+   * belőle kapott címből). Igazzal tér vissza, ha megtörtént.
+   */
+  async naviterBeolvas(szoveg) {
+    const id = naviterId(szoveg);
+    toast('A Közút tervének letöltése…');
+    const terv = await this.road.naviter(id);
+    if (!terv || terv.hiba) {
+      const ok = await modal({
+        title: 'A tervet nem sikerült letölteni',
+        text: `${terv && terv.hiba ? terv.hiba : 'ismeretlen hiba'}\n\n`
+          + 'Ehhez internet kell. Megpróbálhatja a szakaszlistával is: '
+          + 'másolja be az engedély „E. Útvonal” részét.',
+        okText: 'Értem',
+        cancelText: 'Mégse',
+      });
+      return ok === null ? true : false;        // Mégse: ne menjen tovább
+    }
+
+    const hossz = trackLength(terv.pts);
+    const elteres = terv.km ? Math.abs(hossz / 1000 - terv.km) : 0;
+    const rendben = await modal({
+      title: 'A Közút útvonala',
+      text: `${formatDistance(hossz)} · ${terv.pts.length} pont\n`
+        + (terv.km ? `A Közút szerint ${String(terv.km.toFixed(1)).replace('.', ',')} km`
+          + (elteres > 1 ? ` (az eltérés ${elteres.toFixed(1)} km)` : ' — egyezik') + '\n' : '')
+        + '\nEz a Közút saját vonala: valódi utakon megy, belterületen is. '
+        + 'Nem a km-szelvényekből van visszafejtve, ezért nem vágja le a kanyarokat.',
+      okText: 'Megrajzolom',
+      cancelText: 'Mégse',
+    });
+    if (!rendben) return true;
+
+    this.drawn.push({
+      id: 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      name: 'Közút útvonala (terv)',
+      note: `Naviter terv · ${terv.id}`,
+      pts: terv.pts,
+      kijelolt: true,
+      naviter: terv.id,
+    });
+    await this.onApply({ drawn: this.drawn });
+    this.dirty = true;
+    this.setMode('view', { quiet: true });
+    this.mapView.reset();
+    this.draw();
+    this.renderPanel();
+    toast(`Megrajzolva a Közút terve: ${formatDistance(hossz)}.`);
+    return true;
   }
 
   /**

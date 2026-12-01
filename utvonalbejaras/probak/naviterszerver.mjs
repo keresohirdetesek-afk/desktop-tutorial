@@ -1,0 +1,40 @@
+// A Közút Naviter „viewer” végpontját utánzó helyi kiszolgáló (8092).
+//
+//   GET /api/viewer/plan/{id}
+//   → { geometry: { type: 'LineString', coordinates: [[lon, lat], …] },
+//       distanceInKm: … }
+//
+// Egy ismert azonosítóra a hegyeshalom–nagylak vonal rövidített változatát
+// adja, ismeretlenre 404-et, egy külön azonosítóra 401-et (nem nyilvános terv).
+import { createServer } from 'node:http';
+
+const ISMERT = '7ee6f724-eb16-4607-af2b-698eff0f737e';
+const ZART = '00000000-0000-4000-8000-000000000001';
+
+// Hegyeshalom → Nagylak, néhány tucat ponttal (a valódi 3619 helyett)
+const A = [17.110964, 47.924447];
+const B = [20.759025, 46.213335];
+const KOORD = [];
+for (let i = 0; i <= 60; i++) {
+  const t = i / 60;
+  // enyhe ívvel, hogy ne egyenes legyen
+  KOORD.push([
+    A[0] + (B[0] - A[0]) * t,
+    A[1] + (B[1] - A[1]) * t + Math.sin(t * Math.PI) * 0.12,
+  ]);
+}
+
+createServer((req, res) => {
+  res.setHeader('access-control-allow-origin', req.headers.origin || '*');
+  res.setHeader('access-control-allow-credentials', 'true');
+  res.setHeader('content-type', 'application/json');
+  const m = /^\/api\/viewer\/plan\/([^/?]+)/.exec(req.url || '');
+  if (!m) { res.writeHead(404); res.end('{}'); return; }
+  const id = decodeURIComponent(m[1]);
+  if (id === ZART) { res.writeHead(401); res.end('{}'); return; }
+  if (id !== ISMERT) { res.writeHead(404); res.end('{}'); return; }
+  res.end(JSON.stringify({
+    geometry: { type: 'LineString', coordinates: KOORD },
+    distanceInKm: 382.044,
+  }));
+}).listen(8092, '127.0.0.1', () => console.log('naviter 8092'));
