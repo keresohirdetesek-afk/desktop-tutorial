@@ -2,7 +2,7 @@
 // A bejárások adatai IndexedDB-ben vannak, azokat a service worker nem érinti.
 
 const PREFIX = 'utvonalbejaras-';
-const CACHE = PREFIX + 'v71';
+const CACHE = PREFIX + 'v72';
 const TILE_CACHE = PREFIX + 'tiles';  // a térképcsempéket az alkalmazás kezeli
 const ASSETS = [
   './',
@@ -40,6 +40,7 @@ const ASSETS = [
   'adatok/meroallomasok.json',
   'js/utcak.js',
   'js/naviter.js',
+  'js/qr.js',
   'manifest.webmanifest',
   'icons/icon.svg',
   'icons/icon-192.png',

@@ -14,6 +14,7 @@ import { onTileLoad, setTilesEnabled, tilesEnabled, cachedTileCount } from './ti
 import { MapView, clampZoom } from './terkepnezet.js';
 import { $, el, toast, modal } from './ui.js';
 import { naviterHivatkozas } from './naviter.js';
+import { qrTamogatott, qrValasztassal } from './qr.js';
 
 /** Miért nem sikerült az utcás átvezetés — és mit lehet tenni. */
 function utcaHibaSzoveg(u) {
@@ -906,7 +907,7 @@ export class TrackEditor {
     toast(ok ? 'Kész. Próbálja újra a beolvasást.' : 'Nem sikerült visszaállítani.', ok ? 'info' : 'error');
   }
 
-  async kijeloltUtvonal() {
+  async kijeloltUtvonal(kezdoSzoveg = '') {
     if (!this.road || !this.road.kijelolt) {
       toast('Ehhez az országos úthálózati adat kell — töltse újra az oldalt, '
         + 'és próbálja újra.', 'error');
@@ -916,14 +917,13 @@ export class TrackEditor {
     // ezért csak egy sor marad kint, a többi lenyitható.
     const res = await modal({
       title: 'A Közút által kijelölt útvonal',
-      text: 'Másolja ide az engedély QR-kódjának linkjét, vagy a szakaszlistát '
-        + '(soronként egy szakasz).',
+      text: 'Illessze be a QR-kód linkjét, vagy a szakaszlistát.',
       fields: [{
         name: 'szoveg',
         label: 'Szakaszok',
         type: 'textarea',
         rows: 5,
-        value: '',
+        value: kezdoSzoveg || '',
         placeholder: '51 179 -> 159 km\nM44 44 -> 57 km',
       }],
       reszletek: {
@@ -942,7 +942,28 @@ export class TrackEditor {
           + 'online kiegészítéssel rajzolom meg.',
       },
       okText: 'Beolvasás',
+      // a QR-kódot az app is ki tudja olvasni egy fotóról vagy képernyőképről
+      extra: qrTamogatott()
+        ? { text: '📷 QR-kód képről', value: 'qr', danger: false }
+        : null,
     });
+
+    // QR-kód beolvasása képből: a kiolvasott cím kerül a mezőbe
+    if (res === 'qr') {
+      const q = await qrValasztassal();
+      if (q == null) return this.kijeloltUtvonal(kezdoSzoveg);
+      if (q.hiba) {
+        toast('QR: ' + q.hiba, 'error');
+        return this.kijeloltUtvonal(kezdoSzoveg);
+      }
+      // ha a QR a Közút tervére mutat, rögtön letöltjük — nincs több koppintás
+      if (this.road.naviter && naviterHivatkozas(q.szoveg)) {
+        toast('QR-kód beolvasva — töltöm a Közút tervét.');
+        if (await this.naviterBeolvas(q.szoveg)) return;
+      }
+      toast('QR-kód beolvasva.');
+      return this.kijeloltUtvonal(q.szoveg);
+    }
     if (!res || !res.szoveg) return;
 
     // Az engedélyen lévő QR-kód (vagy a belőle kapott cím) a Közút saját

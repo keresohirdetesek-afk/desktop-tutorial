@@ -43,6 +43,8 @@ A 8099-es porton az alkalmazás saját könyvtára van kiszolgálva
   indítása és a hibaokok (hálózat nélkül fut).
 - **`smoke-potlas.mjs`** — a kézzel megrajzolt átvezetés beillesztése a Közút
   útvonalába, az egyenes helyére.
+- **`smoke-qr.mjs`** — QR-kód beolvasása képből (a böngésző olvasóját a
+  próbában kicseréljük), és hogy a Közút tervét rögtön letölti.
 - **`smoke-naviter.mjs`** — az engedély QR-kódjának linkjéből a Közút saját
   tervének letöltése és megrajzolása (és az érthető hibaüzenet).
 - **`smoke-meroallomas.mjs`** — mérőállomások: keresés az útvonal mentén, az
