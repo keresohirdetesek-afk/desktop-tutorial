@@ -13,7 +13,7 @@ import {
 import { onTileLoad, setTilesEnabled, tilesEnabled, cachedTileCount } from './tiles.js';
 import { MapView, clampZoom } from './terkepnezet.js';
 import { $, el, toast, modal } from './ui.js';
-import { naviterId } from './naviter.js';
+import { naviterHivatkozas } from './naviter.js';
 
 /** Miért nem sikerült az utcás átvezetés — és mit lehet tenni. */
 function utcaHibaSzoveg(u) {
@@ -948,7 +948,7 @@ export class TrackEditor {
     // Az engedélyen lévő QR-kód (vagy a belőle kapott cím) a Közút saját
     // tervét adja: valódi utakon, belterületen is. Ha ilyet kaptunk, azt
     // töltjük le — nem kell a szelvényekből visszafejteni.
-    if (this.road.naviter && naviterId(res.szoveg)) {
+    if (this.road.naviter && naviterHivatkozas(res.szoveg)) {
       if (await this.naviterBeolvas(res.szoveg)) return;
       // ha nem sikerült, essünk vissza a szelvénylistás feldolgozásra
     }
@@ -1045,9 +1045,9 @@ export class TrackEditor {
    * belőle kapott címből). Igazzal tér vissza, ha megtörtént.
    */
   async naviterBeolvas(szoveg) {
-    const id = naviterId(szoveg);
+    const hiv = naviterHivatkozas(szoveg);
     toast('A Közút tervének letöltése…');
-    const terv = await this.road.naviter(id);
+    const terv = await this.road.naviter(hiv);
     if (!terv || terv.hiba) {
       const ok = await modal({
         title: 'A tervet nem sikerült letölteni',

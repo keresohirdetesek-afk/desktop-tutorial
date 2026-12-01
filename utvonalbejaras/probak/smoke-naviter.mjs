@@ -97,6 +97,21 @@ ok(Math.abs(szakasz.utolso.lat - 46.2133) < 0.01 && Math.abs(szakasz.utolso.lon 
   await p.waitForTimeout(400);
 }
 
+/* ---- 4. a QR a fejlesztői gépre mutat: essen vissza az éles rendszerre */
+{
+  await p.click('#trackedit-modes .mode[data-mode="kozut"]');
+  await p.waitForSelector('#f-szoveg');
+  // a „fejlesztői” cím a 8091-es néma kiszolgáló
+  await p.evaluate(() => { localStorage.setItem('naviterUrl', 'http://127.0.0.1:8092'); });
+  await p.fill('#f-szoveg', 'http://127.0.0.1:8091/manual-planning?externalPlanId=7ee6f724-eb16-4607-af2b-698eff0f737e');
+  await p.click('.modal-backdrop .modal-actions .btn.primary');
+  await p.waitForSelector('.modal-backdrop .modal-title', { timeout: 60000 });
+  const c = await p.$eval('.modal-backdrop .modal-title', (n) => n.textContent);
+  ok(/A Közút útvonala/.test(c),
+    'nem váltott át az éles rendszerre, amikor a linkben lévő gép nem válaszolt: ' + c);
+  await p.keyboard.press('Escape');
+}
+
 await b.close();
 console.log(hiba.length ? '❌\n' + hiba.join('\n') : '✅ Közút terv (QR): nincs hiba');
 process.exit(hiba.length ? 1 : 0);

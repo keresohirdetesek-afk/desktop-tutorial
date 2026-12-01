@@ -9832,40 +9832,94 @@ function naviterAlap() {
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 
 /**
- * A terv azonosítója egy beillesztett szövegből: lehet teljes cím
- * (externalPlanId vagy planningId paraméterrel), vagy maga az azonosító.
- * @returns {string|null}
+ * Melyik kiszolgálóhoz fordulhatunk. A QR-kód a Közút éles rendszerére
+ * mutat, de előfordul a fejlesztői példány címe is — azt is elfogadjuk.
+ * Minden más címre nem megyünk el: a QR-kód bárhová mutathatna.
  */
-function naviterId(szoveg) {
+function engedettHost(host) {
+  const h = String(host || '').toLowerCase();
+  return /^naviter(\.[a-z0-9-]+)*\.kozut\.hu$/.test(h)
+    || /^naviter(\.[a-z0-9-]+)*\.effectivegroup\.hu$/.test(h);
+}
+
+/**
+ * A terv azonosítója (és ha a szöveg cím volt, a kiszolgálója is) egy
+ * beillesztett szövegből. Elfogadja a teljes címet (externalPlanId vagy
+ * planningId paraméterrel) és a csupasz azonosítót is.
+ * @returns {{id: string, alap: string|null}|null}
+ */
+function naviterHivatkozas(szoveg) {
   const s = String(szoveg || '').trim();
   if (!s) return null;
-  // csak akkor tekintjük tervnek, ha Naviter-cím vagy önmagában álló azonosító
-  const cim = /naviter\.kozut\.hu/i.test(s);
+
+  // teljes cím: innen az azonosító ÉS a kiszolgáló is megvan
+  const cimEgyez = /https?:\/\/[^\s"'<>]+/i.exec(s);
+  if (cimEgyez) {
+    try {
+      const u = new URL(cimEgyez[0]);
+      const p = u.searchParams.get('externalPlanId') || u.searchParams.get('planningId');
+      const id = (p && UUID.test(p) ? p : (UUID.exec(u.href) || [])[0]) || null;
+      if (id && engedettHost(u.hostname)) return { id, alap: u.origin };
+      if (id) return { id, alap: null };        // ismeretlen kiszolgáló: az alapértelmezettel
+    } catch (_) { /* nem érvényes cím */ }
+  }
+
   const parosEgyez = /(?:externalPlanId|planningId)=([0-9a-f-]{36})/i.exec(s);
-  if (parosEgyez) return parosEgyez[1];
+  if (parosEgyez) return { id: parosEgyez[1], alap: null };
+
   const m = UUID.exec(s);
   if (!m) return null;
-  if (cim) return m[0];
   // önálló azonosító: csak ha a szövegben más nincs
-  return s.replace(UUID, '').trim() === '' ? m[0] : null;
+  return s.replace(UUID, '').trim() === '' ? { id: m[0], alap: null } : null;
+}
+
+/** Csak az azonosító (a régi hívási mód kedvéért). */
+function naviterId(szoveg) {
+  const h = naviterHivatkozas(szoveg);
+  return h ? h.id : null;
 }
 
 /**
  * A terv letöltése.
  * @returns {Promise<{pts: Array<{lat:number, lon:number}>, km: number}|{hiba: string}>}
  */
-async function naviterTerv(id) {
+async function naviterTerv(hivatkozas) {
+  // elfogad azonosítót és a naviterHivatkozas() eredményét is
+  const h = typeof hivatkozas === 'string' ? { id: hivatkozas, alap: null } : (hivatkozas || {});
+  const id = h.id;
   if (!id) return { hiba: 'nincs azonosító' };
+
+  // A QR-kódban előfordul a fejlesztői példány címe, ami a nyilvános
+  // hálózatról nem érhető el — ilyenkor ugyanazt az azonosítót az éles
+  // rendszerben is megnézzük (a terv ott is megvan).
+  const alapok = [];
+  if (h.alap) alapok.push(h.alap);
+  const ales = naviterAlap();
+  if (!alapok.includes(ales)) alapok.push(ales);
+
+  let utolsoHiba = 'nem érhető el';
+  for (const alap of alapok) {
+    const r = await egyTerv(alap, id);
+    if (r.pts) return { ...r, id, alap };
+    utolsoHiba = r.hiba;
+    // 401/403 esetén nincs értelme másik kiszolgálót próbálni
+    if (r.vegleges) break;
+  }
+  return { hiba: utolsoHiba };
+}
+
+/** Egy kiszolgáló megkérdezése. */
+async function egyTerv(alap, id) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), NAVITER_IDOKORLAT_MS);
   try {
-    const res = await fetch(`${naviterAlap()}/api/viewer/plan/${encodeURIComponent(id)}`, {
+    const res = await fetch(`${alap}/api/viewer/plan/${encodeURIComponent(id)}`, {
       signal: ctrl.signal,
       headers: { accept: 'application/json' },
     });
     if (res.status === 404) return { hiba: 'ezt a tervet nem találja a Közút rendszere' };
     if (res.status === 401 || res.status === 403) {
-      return { hiba: 'a terv nem nyilvános (bejelentkezés kellene hozzá)' };
+      return { hiba: 'a terv nem nyilvános (bejelentkezés kellene hozzá)', vegleges: true };
     }
     if (!res.ok) return { hiba: 'HTTP ' + res.status };
     const adat = await res.json();
@@ -9881,7 +9935,7 @@ async function naviterTerv(id) {
       pts.push({ lat, lon, kozut: true });
     }
     if (pts.length < 2) return { hiba: 'a terv vonala üres' };
-    return { pts, km: Number(adat.distanceInKm) || null, id };
+    return { pts, km: Number(adat.distanceInKm) || null };
   } catch (e) {
     return { hiba: e && e.name === 'AbortError' ? 'időtúllépés' : 'nem érhető el' };
   } finally {
@@ -13538,7 +13592,7 @@ class TrackEditor {
     // Az engedélyen lévő QR-kód (vagy a belőle kapott cím) a Közút saját
     // tervét adja: valódi utakon, belterületen is. Ha ilyet kaptunk, azt
     // töltjük le — nem kell a szelvényekből visszafejteni.
-    if (this.road.naviter && naviterId(res.szoveg)) {
+    if (this.road.naviter && naviterHivatkozas(res.szoveg)) {
       if (await this.naviterBeolvas(res.szoveg)) return;
       // ha nem sikerült, essünk vissza a szelvénylistás feldolgozásra
     }
@@ -13635,9 +13689,9 @@ class TrackEditor {
    * belőle kapott címből). Igazzal tér vissza, ha megtörtént.
    */
   async naviterBeolvas(szoveg) {
-    const id = naviterId(szoveg);
+    const hiv = naviterHivatkozas(szoveg);
     toast('A Közút tervének letöltése…');
-    const terv = await this.road.naviter(id);
+    const terv = await this.road.naviter(hiv);
     if (!terv || terv.hiba) {
       const ok = await modal({
         title: 'A tervet nem sikerült letölteni',

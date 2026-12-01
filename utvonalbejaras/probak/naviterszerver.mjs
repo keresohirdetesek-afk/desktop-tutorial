@@ -24,6 +24,9 @@ for (let i = 0; i <= 60; i++) {
   ]);
 }
 
+// a 8091-es port a „fejlesztői” példányt utánozza: nem válaszol soha
+createServer(() => {}).listen(8091, '127.0.0.1', () => console.log('naviter-dev 8091 (néma)'));
+
 createServer((req, res) => {
   res.setHeader('access-control-allow-origin', req.headers.origin || '*');
   res.setHeader('access-control-allow-credentials', 'true');
