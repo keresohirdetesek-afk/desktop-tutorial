@@ -1308,6 +1308,37 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .akadaly-pipa { font-size: 13px; margin-top: 5px; color: #16a34a; font-weight: 600; }
 .akadaly-tipp { font-size: 12px; margin-top: 5px; color: var(--muted); }
 
+/* élő kamerás QR-olvasó */
+.qr-kamera {
+  position: fixed;
+  inset: 0;
+  z-index: 140;                 /* a párbeszédek fölött */
+  background: rgba(0, 0, 0, .92);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 16px;
+}
+.qr-kep { position: relative; width: min(92vw, 420px); aspect-ratio: 1; }
+.qr-kamera video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 14px;
+  background: #000;
+}
+.qr-keret {
+  position: absolute;
+  inset: 12%;
+  border: 3px solid var(--accent);
+  border-radius: 12px;
+  box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .35);
+}
+.qr-sugo { color: #fff; text-align: center; margin: 0; font-size: 14.5px; }
+.qr-kamera .qr-megse { min-width: 140px; min-height: 44px; }
+
 /* mérőállomások az útvonalon — az akadályoktól elkülönítve */
 .mero-doboz {
   width: 100%;

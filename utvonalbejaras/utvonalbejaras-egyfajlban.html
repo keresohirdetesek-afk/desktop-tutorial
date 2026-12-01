@@ -1323,6 +1323,37 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .akadaly-pipa { font-size: 13px; margin-top: 5px; color: #16a34a; font-weight: 600; }
 .akadaly-tipp { font-size: 12px; margin-top: 5px; color: var(--muted); }
 
+/* élő kamerás QR-olvasó */
+.qr-kamera {
+  position: fixed;
+  inset: 0;
+  z-index: 140;                 /* a párbeszédek fölött */
+  background: rgba(0, 0, 0, .92);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 16px;
+}
+.qr-kep { position: relative; width: min(92vw, 420px); aspect-ratio: 1; }
+.qr-kamera video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 14px;
+  background: #000;
+}
+.qr-keret {
+  position: absolute;
+  inset: 12%;
+  border: 3px solid var(--accent);
+  border-radius: 12px;
+  box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .35);
+}
+.qr-sugo { color: #fff; text-align: center; margin: 0; font-size: 14.5px; }
+.qr-kamera .qr-megse { min-width: 140px; min-height: 44px; }
+
 /* mérőállomások az útvonalon — az akadályoktól elkülönítve */
 .mero-doboz {
   width: 100%;
@@ -10024,6 +10055,94 @@ async function qrKepbol(fajl) {
 }
 
 /**
+ * QR kiolvasása a vágólapról (beillesztett kép).
+ * @param {ClipboardEvent} esemeny
+ * @returns {Promise<{szoveg:string}|{hiba:string}|null>} null: nem kép volt
+ */
+async function qrVagolaprol(esemeny) {
+  const adat = esemeny && (esemeny.clipboardData || globalThis.clipboardData);
+  if (!adat) return null;
+  const elemek = adat.items ? Array.from(adat.items) : [];
+  const kepElem = elemek.find((i) => i && i.kind === 'file' && /^image\//.test(i.type || ''));
+  if (kepElem) {
+    const fajl = kepElem.getAsFile();
+    if (fajl) return qrKepbol(fajl);
+  }
+  // néhány böngésző a files listában adja
+  const fajlok = adat.files ? Array.from(adat.files) : [];
+  const kep = fajlok.find((f) => /^image\//.test(f.type || ''));
+  if (kep) return qrKepbol(kep);
+  return null;                       // sima szöveg: nem a mi dolgunk
+}
+
+/**
+ * Élő kamerakép: a QR-kódot menet közben keressük.
+ * Telefonon a hátlapi kamerát kéri, gépen a webkamerát.
+ * @returns {Promise<{szoveg:string}|{hiba:string}|null>} null: megszakítva
+ */
+async function qrKamera() {
+  if (!qrTamogatott()) return { hiba: 'ez a böngésző nem tud QR-kódot olvasni' };
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    return { hiba: 'ez a böngésző nem ad hozzáférést a kamerához' };
+  }
+
+  let folyam = null;
+  try {
+    folyam = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' } },
+      audio: false,
+    });
+  } catch (e) {
+    const nev = e && e.name;
+    return {
+      hiba: nev === 'NotAllowedError' ? 'a kamera használata nincs engedélyezve'
+        : nev === 'NotFoundError' ? 'nem találtam kamerát'
+          : 'a kamera nem indult el',
+    };
+  }
+
+  const reteg = document.createElement('div');
+  reteg.className = 'qr-kamera';
+  reteg.innerHTML = '<div class="qr-kep"><video playsinline muted autoplay></video>'
+    + '<div class="qr-keret"></div></div>'
+    + '<p class="qr-sugo">Tartsa a QR-kódot a keretbe — magától beolvasom.</p>'
+    + '<button type="button" class="btn ghost qr-megse">Mégse</button>';
+  document.body.appendChild(reteg);
+  const video = reteg.querySelector('video');
+  video.srcObject = folyam;
+  // a lejátszás ígéretét NEM várjuk meg: egyes készülékeken sosem teljesül,
+  // és akkor el sem indulna a keresés
+  try { const i = video.play(); if (i && i.catch) i.catch(() => {}); } catch (_) {}
+
+  const detector = new globalThis.BarcodeDetector({ formats: ['qr_code'] });
+  return new Promise((kesz) => {
+    let fut = true;
+    const vege = (ertek) => {
+      if (!fut) return;
+      fut = false;
+      for (const s of folyam.getTracks()) s.stop();
+      reteg.remove();
+      document.removeEventListener('keydown', esc);
+      kesz(ertek);
+    };
+    const esc = (e) => { if (e.key === 'Escape') vege(null); };
+    document.addEventListener('keydown', esc);
+    reteg.querySelector('.qr-megse').addEventListener('click', () => vege(null));
+
+    (async () => {
+      while (fut) {
+        try {
+          const talalt = await detector.detect(video);
+          const elso = (talalt || []).find((t) => t && t.rawValue);
+          if (elso) { vege({ szoveg: String(elso.rawValue) }); return; }
+        } catch (_) { /* a kép még nem áll készen */ }
+        await new Promise((r) => setTimeout(r, 200));
+      }
+    })();
+  });
+}
+
+/**
  * Képválasztó megnyitása (Androidon kamera vagy galéria), és a QR
  * kiolvasása a kiválasztott képből.
  * @returns {Promise<{szoveg: string}|{hiba: string}|null>} null: mégse
@@ -13677,6 +13796,24 @@ class TrackEditor {
         + 'és próbálja újra.', 'error');
       return;
     }
+    // Vágólapról beillesztett KÉP: abból is kiolvassuk a QR-kódot. Gépen
+    // ez a természetes mozdulat — az engedély PDF-jéből kimásolt kódot
+    // nem kell előbb fájlba menteni.
+    const beillesztes = async (e) => {
+      if (!qrTamogatott()) return;
+      const q = await qrVagolaprol(e);
+      if (!q) return;                       // sima szöveg: menjen a mezőbe
+      e.preventDefault();
+      if (q.hiba) { toast('QR: ' + q.hiba, 'error'); return; }
+      const mezo = document.querySelector('#f-szoveg');
+      if (mezo) mezo.value = q.szoveg;
+      toast('QR-kód beolvasva a vágólapról.');
+      // rögtön indul a feldolgozás, nem kell külön megnyomni
+      const gomb = document.querySelector('.modal-backdrop .modal-actions .btn.primary');
+      if (gomb) gomb.click();
+    };
+    document.addEventListener('paste', beillesztes);
+
     // Telefonon a felugró billentyűzet elfedi a mezőt, ha hosszú a leírás:
     // ezért csak egy sor marad kint, a többi lenyitható.
     const res = await modal({
@@ -13706,15 +13843,20 @@ class TrackEditor {
           + 'online kiegészítéssel rajzolom meg.',
       },
       okText: 'Beolvasás',
-      // a QR-kódot az app is ki tudja olvasni egy fotóról vagy képernyőképről
+      // a QR-kódot az app is ki tudja olvasni: kamerával vagy képből
       extra: qrTamogatott()
-        ? { text: '📷 QR-kód képről', value: 'qr', danger: false }
+        ? [
+          { text: '📷 QR kamerával', value: 'qr-kamera', danger: false },
+          { text: '🖼️ QR képről', value: 'qr', danger: false },
+        ]
         : null,
     });
 
-    // QR-kód beolvasása képből: a kiolvasott cím kerül a mezőbe
-    if (res === 'qr') {
-      const q = await qrValasztassal();
+    document.removeEventListener('paste', beillesztes);
+
+    // QR-kód beolvasása: élő kamerával vagy képből
+    if (res === 'qr' || res === 'qr-kamera') {
+      const q = res === 'qr-kamera' ? await qrKamera() : await qrValasztassal();
       if (q == null) return this.kijeloltUtvonal(kezdoSzoveg);
       if (q.hiba) {
         toast('QR: ' + q.hiba, 'error');

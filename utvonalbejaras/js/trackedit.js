@@ -14,7 +14,7 @@ import { onTileLoad, setTilesEnabled, tilesEnabled, cachedTileCount } from './ti
 import { MapView, clampZoom } from './terkepnezet.js';
 import { $, el, toast, modal } from './ui.js';
 import { naviterHivatkozas } from './naviter.js';
-import { qrTamogatott, qrValasztassal } from './qr.js';
+import { qrTamogatott, qrValasztassal, qrKamera, qrVagolaprol } from './qr.js';
 
 /** Miért nem sikerült az utcás átvezetés — és mit lehet tenni. */
 function utcaHibaSzoveg(u) {
@@ -913,6 +913,24 @@ export class TrackEditor {
         + 'és próbálja újra.', 'error');
       return;
     }
+    // Vágólapról beillesztett KÉP: abból is kiolvassuk a QR-kódot. Gépen
+    // ez a természetes mozdulat — az engedély PDF-jéből kimásolt kódot
+    // nem kell előbb fájlba menteni.
+    const beillesztes = async (e) => {
+      if (!qrTamogatott()) return;
+      const q = await qrVagolaprol(e);
+      if (!q) return;                       // sima szöveg: menjen a mezőbe
+      e.preventDefault();
+      if (q.hiba) { toast('QR: ' + q.hiba, 'error'); return; }
+      const mezo = document.querySelector('#f-szoveg');
+      if (mezo) mezo.value = q.szoveg;
+      toast('QR-kód beolvasva a vágólapról.');
+      // rögtön indul a feldolgozás, nem kell külön megnyomni
+      const gomb = document.querySelector('.modal-backdrop .modal-actions .btn.primary');
+      if (gomb) gomb.click();
+    };
+    document.addEventListener('paste', beillesztes);
+
     // Telefonon a felugró billentyűzet elfedi a mezőt, ha hosszú a leírás:
     // ezért csak egy sor marad kint, a többi lenyitható.
     const res = await modal({
@@ -942,15 +960,20 @@ export class TrackEditor {
           + 'online kiegészítéssel rajzolom meg.',
       },
       okText: 'Beolvasás',
-      // a QR-kódot az app is ki tudja olvasni egy fotóról vagy képernyőképről
+      // a QR-kódot az app is ki tudja olvasni: kamerával vagy képből
       extra: qrTamogatott()
-        ? { text: '📷 QR-kód képről', value: 'qr', danger: false }
+        ? [
+          { text: '📷 QR kamerával', value: 'qr-kamera', danger: false },
+          { text: '🖼️ QR képről', value: 'qr', danger: false },
+        ]
         : null,
     });
 
-    // QR-kód beolvasása képből: a kiolvasott cím kerül a mezőbe
-    if (res === 'qr') {
-      const q = await qrValasztassal();
+    document.removeEventListener('paste', beillesztes);
+
+    // QR-kód beolvasása: élő kamerával vagy képből
+    if (res === 'qr' || res === 'qr-kamera') {
+      const q = res === 'qr-kamera' ? await qrKamera() : await qrValasztassal();
       if (q == null) return this.kijeloltUtvonal(kezdoSzoveg);
       if (q.hiba) {
         toast('QR: ' + q.hiba, 'error');
