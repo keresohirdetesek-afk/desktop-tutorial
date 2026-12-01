@@ -72,3 +72,16 @@ A `localStorage` kulcsaival kapcsolható ki, ami zavarná a gépi futtatást:
 | `onlineUt` | `1` | online kiegészítés bekapcsolva |
 | `onlineUtUrl` | cím | másik útvonaltervező |
 | `utadatUrl` | cím | másik OpenStreetMap (Overpass) kiszolgáló |
+
+## smoke-qrdekoder.mjs — saját QR-olvasó
+
+A böngésző beépített olvasója (`BarcodeDetector`) csak Androidon és
+macOS-en létezik; Windowson a Chrome és az Edge sem tudja. Ezért a
+`js/qrdekoder.js` maga fejti meg a kódot. Ez a próba kikapcsolja a
+beépített olvasót, és valódi QR-képeken méri a sajátunkat:
+
+- `minta-qr.png` — tiszta kód,
+- `minta-qr-lap.jpg` — lapfotó: a kód ferdén, elmosva, egyenetlen fényben.
+
+Végigjátssza azt is, hogy a lapfotóról beolvasott kódból letöltődik a
+Közút terve (a `naviterszerver.mjs` utánzatából, 8092-es port).

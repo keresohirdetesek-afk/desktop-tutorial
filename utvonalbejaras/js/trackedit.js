@@ -14,7 +14,7 @@ import { onTileLoad, setTilesEnabled, tilesEnabled, cachedTileCount } from './ti
 import { MapView, clampZoom } from './terkepnezet.js';
 import { $, el, toast, modal } from './ui.js';
 import { naviterHivatkozas } from './naviter.js';
-import { qrTamogatott, qrValasztassal, qrKamera, qrVagolaprol } from './qr.js';
+import { qrValasztassal, qrKamera, qrVagolaprol } from './qr.js';
 
 /** Miért nem sikerült az utcás átvezetés — és mit lehet tenni. */
 function utcaHibaSzoveg(u) {
@@ -917,7 +917,6 @@ export class TrackEditor {
     // ez a természetes mozdulat — az engedély PDF-jéből kimásolt kódot
     // nem kell előbb fájlba menteni.
     const beillesztes = async (e) => {
-      if (!qrTamogatott()) return;
       const q = await qrVagolaprol(e);
       if (!q) return;                       // sima szöveg: menjen a mezőbe
       e.preventDefault();
@@ -935,7 +934,7 @@ export class TrackEditor {
     // ezért csak egy sor marad kint, a többi lenyitható.
     const res = await modal({
       title: 'A Közút által kijelölt útvonal',
-      text: 'Illessze be a QR-kód linkjét, vagy a szakaszlistát.',
+      text: 'Olvassa be a QR-kódot, vagy illessze be a linkjét.',
       fields: [{
         name: 'szoveg',
         label: 'Szakaszok',
@@ -946,9 +945,11 @@ export class TrackEditor {
       }],
       reszletek: {
         cim: 'Milyen sorokat ismer fel?',
-        szoveg: 'QR-kód linkje (ez a legjobb): az engedélyen lévő „Útvonal” '
-          + 'QR-kódot beolvasva kapott cím — ilyenkor a Közút saját vonalát '
-          + 'töltöm le, valódi utakon, belterületen is.\n'
+        szoveg: 'QR-kód (ez a legjobb): az engedélyen lévő „Útvonal” kódból '
+          + 'a Közút saját vonalát töltöm le, valódi utakon, belterületen is.\n'
+          + 'Három út vezet hozzá: a „QR kamerával” gomb (telefonon és gépen '
+          + 'is), a „QR képről” gomb (fotó vagy képernyőkép), vagy a kód '
+          + 'képének beillesztése ide, Ctrl+V-vel. A linkje is jó:\n'
           + '    https://naviter.kozut.hu/manual-planning?externalPlanId=…\n\n'
           + 'Szakasz: útszám, kezdő és vég km szelvény.\n'
           + '    51 179 -> 159 km\n'
@@ -960,13 +961,11 @@ export class TrackEditor {
           + 'online kiegészítéssel rajzolom meg.',
       },
       okText: 'Beolvasás',
-      // a QR-kódot az app is ki tudja olvasni: kamerával vagy képből
-      extra: qrTamogatott()
-        ? [
-          { text: '📷 QR kamerával', value: 'qr-kamera', danger: false },
-          { text: '🖼️ QR képről', value: 'qr', danger: false },
-        ]
-        : null,
+      // a QR-kódot az app maga olvassa ki: kamerával, képről vagy vágólapról
+      extra: [
+        { text: '📷 QR kamerával', value: 'qr-kamera', danger: false },
+        { text: '🖼️ QR képről', value: 'qr', danger: false },
+      ],
     });
 
     document.removeEventListener('paste', beillesztes);

@@ -5,13 +5,72 @@
 // vagy más alkalmazással beolvasnia — itt elég lefotóznia vagy
 // kiválasztania a képet.
 //
-// A böngésző beépített olvasóját használjuk (BarcodeDetector): Androidon
-// a Chrome és a Samsung Internet tudja. Ahol nincs, ott megmondjuk, és
-// marad a cím beillesztése — külső könyvtárat nem hozunk be miatta.
+// Ha a böngészőnek van beépített olvasója (BarcodeDetector), azt
+// használjuk — ez Androidon a Chrome-ban és a Samsung Internetben van meg.
+// Windowson és Linuxon nincs, ezért ott a saját dekóderünk dolgozik
+// (js/qrdekoder.js). Így minden gépen és telefonon működik.
 
-/** Tudja-e a böngésző a QR-kódot olvasni. */
+import { qrDekodol } from './qrdekoder.js';
+
+/** Van-e QR-olvasás. A saját dekóder miatt mindig van. */
 export function qrTamogatott() {
+  return true;
+}
+
+/** Van-e a böngészőnek saját, gyors olvasója. */
+function beepitett() {
   return typeof globalThis.BarcodeDetector === 'function';
+}
+
+const MAX_OLDAL = 1600;        // ennél nagyobb videoképet lekicsinyítünk
+
+/** Rajzolható forrásból ImageData, szükség esetén kisebbítve. */
+function kepAdat(forras, maxOldal) {
+  const w0 = forras.videoWidth || forras.naturalWidth || forras.width;
+  const h0 = forras.videoHeight || forras.naturalHeight || forras.height;
+  if (!w0 || !h0) return null;
+  const hatar = maxOldal || Infinity;
+  const arany = Math.min(1, hatar / Math.max(w0, h0));
+  const w = Math.max(1, Math.round(w0 * arany));
+  const h = Math.max(1, Math.round(h0 * arany));
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  if (!ctx) return null;
+  ctx.drawImage(forras, 0, 0, w, h);
+  try {
+    return ctx.getImageData(0, 0, w, h);
+  } catch (_) {
+    return null;                 // más eredetről származó kép
+  }
+}
+
+/**
+ * Egy rajzolható forrás (kép, vászon, videó) beolvasása.
+ * Előbb a böngésző olvasójával, utána a sajátunkkal.
+ * @returns {Promise<string|null>}
+ */
+async function olvasForrasbol(forras, detector, maxOldal) {
+  if (detector) {
+    try {
+      const talalt = await detector.detect(forras);
+      const elso = (talalt || []).find((t) => t && t.rawValue);
+      if (elso) return String(elso.rawValue);
+    } catch (_) { /* megy tovább a sajátunkkal */ }
+  }
+  const adat = kepAdat(forras, maxOldal);
+  if (!adat) return null;
+  return qrDekodol(adat);
+}
+
+function ujDetector() {
+  if (!beepitett()) return null;
+  try {
+    return new globalThis.BarcodeDetector({ formats: ['qr_code'] });
+  } catch (_) {
+    return null;
+  }
 }
 
 /** A kép betöltése rajzolható alakban. */
@@ -51,9 +110,6 @@ function vasznon(kep, szorzo) {
  * @returns {Promise<{szoveg: string}|{hiba: string}>}
  */
 export async function qrKepbol(fajl) {
-  if (!qrTamogatott()) {
-    return { hiba: 'ez a böngésző nem tud QR-kódot olvasni' };
-  }
   if (!fajl || !fajl.size) return { hiba: 'nincs kép' };
   let kep;
   try {
@@ -62,16 +118,15 @@ export async function qrKepbol(fajl) {
     return { hiba: 'a képet nem sikerült megnyitni' };
   }
 
-  const detector = new globalThis.BarcodeDetector({ formats: ['qr_code'] });
+  const detector = ujDetector();
   // A fotók gyakran elmosódottak vagy nagyon nagyok: több méretben is
-  // megpróbáljuk. Az első találat nyer.
-  const probak = [1, 2, 0.5, 4];
-  for (const szorzo of probak) {
+  // megpróbáljuk. Az első találat nyer. Az eredeti méret megy elsőként:
+  // a saját dekóderünknek az a legjobb.
+  for (const szorzo of [1, 2, 0.5, 4]) {
     try {
       const forras = szorzo === 1 ? kep : vasznon(kep, szorzo);
-      const talalt = await detector.detect(forras);
-      const elso = (talalt || []).find((t) => t && t.rawValue);
-      if (elso) return { szoveg: String(elso.rawValue) };
+      const sz = await olvasForrasbol(forras, detector);
+      if (sz) return { szoveg: sz };
     } catch (_) { /* próbáljuk a következő méretben */ }
   }
   return { hiba: 'nem találtam QR-kódot a képen' };
@@ -104,7 +159,6 @@ export async function qrVagolaprol(esemeny) {
  * @returns {Promise<{szoveg:string}|{hiba:string}|null>} null: megszakítva
  */
 export async function qrKamera() {
-  if (!qrTamogatott()) return { hiba: 'ez a böngésző nem tud QR-kódot olvasni' };
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     return { hiba: 'ez a böngésző nem ad hozzáférést a kamerához' };
   }
@@ -137,7 +191,7 @@ export async function qrKamera() {
   // és akkor el sem indulna a keresés
   try { const i = video.play(); if (i && i.catch) i.catch(() => {}); } catch (_) {}
 
-  const detector = new globalThis.BarcodeDetector({ formats: ['qr_code'] });
+  const detector = ujDetector();
   return new Promise((kesz) => {
     let fut = true;
     const vege = (ertek) => {
@@ -155,11 +209,10 @@ export async function qrKamera() {
     (async () => {
       while (fut) {
         try {
-          const talalt = await detector.detect(video);
-          const elso = (talalt || []).find((t) => t && t.rawValue);
-          if (elso) { vege({ szoveg: String(elso.rawValue) }); return; }
+          const sz = await olvasForrasbol(video, detector, MAX_OLDAL);
+          if (sz) { vege({ szoveg: sz }); return; }
         } catch (_) { /* a kép még nem áll készen */ }
-        await new Promise((r) => setTimeout(r, 200));
+        await new Promise((r) => setTimeout(r, detector ? 200 : 60));
       }
     })();
   });
