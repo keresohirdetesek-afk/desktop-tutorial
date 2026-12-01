@@ -17,23 +17,35 @@
 
 :root {
   /* utvonalbejaras.hu arculat — aszfalt, biztonsági narancs, piros, kék */
-  --bg: #111827;
-  --surface: #1f2937;
-  --surface-2: #273243;
-  --border: #374151;
-  --text: #f3f4f6;
-  --muted: #9ca3af;
-  --accent: #f59e0b;
-  --accent-ink: #111827;
+  --bg: #121926;
+  --surface: #1b2433;
+  --surface-2: #232e40;
+  --border: #2d3850;
+  --text: #e9edf4;
+  --muted: #98a3b5;
+  --accent: #f0a93c;
+  --accent-ink: #1d1304;
   /* narancs szövegként: sötét alapon világosabb árnyalat olvasható jól */
-  --accent-text: #fbbf24;
-  --danger: #ef4444;
-  --ok: #22c55e;
-  --warn: #facc15;
-  --info: #3b82f6;
-  --map-bg: #0d1420;
+  --accent-text: #f4c171;
+  --danger: #ea7472;
+  --ok: #58c38c;
+  --warn: #e5c45f;
+  --info: #6e9df0;
+  --map-bg: #0f1724;
   --radius: 14px;
   --safe-b: env(safe-area-inset-bottom, 0px);
+}
+
+/* Halvány árnyalatok: a nagy felületeket ezek festik, nem a telt szín.
+   Minden témában a saját alapszínből számolódnak, így magától helyes. */
+:root, :root[data-theme="light"], :root[data-theme="dark"] {
+  --accent-soft: color-mix(in srgb, var(--accent) 13%, var(--surface));
+  --accent-line: color-mix(in srgb, var(--accent) 34%, transparent);
+  --ok-soft: color-mix(in srgb, var(--ok) 12%, var(--surface));
+  --info-soft: color-mix(in srgb, var(--info) 11%, var(--surface));
+  --danger-soft: color-mix(in srgb, var(--danger) 11%, var(--surface));
+  --arnyek: 0 1px 2px rgba(16, 24, 40, .04), 0 4px 14px rgba(16, 24, 40, .05);
+  --arnyek-emelt: 0 2px 6px rgba(16, 24, 40, .07), 0 10px 26px rgba(16, 24, 40, .08);
 }
 
 /* Világos téma: az operációs rendszer beállítása szerint, illetve ha a
@@ -41,40 +53,40 @@
    választás mindkét irányban erősebb az operációs rendszerénél. */
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) {
-    --bg: #f3f4f6;
+    --bg: #f6f7fa;
     --surface: #ffffff;
-    --surface-2: #e8ebf0;
-    --border: #d1d5db;
-    --text: #111827;
-    --muted: #4b5563;
-    --accent: #f59e0b;
-    --accent-ink: #111827;
+    --surface-2: #eef1f7;
+    --border: #e2e6ef;
+    --text: #1a2232;
+    --muted: #6b7484;
+    --accent: #f0a93c;
+    --accent-ink: #3d2706;
     /* világos alapon a narancs szöveg olvashatatlan: sötétebb borostyán */
-    --accent-text: #a1590a;
-    --danger: #dc2626;
-    --ok: #15803d;
-    --warn: #a1590a;
-    --info: #2563eb;
-    --map-bg: #e6eaf0;
+    --accent-text: #9a5c0c;
+    --danger: #d9534f;
+    --ok: #3f9d6a;
+    --warn: #a8720f;
+    --info: #4376cf;
+    --map-bg: #e9edf4;
   }
 }
 
 :root[data-theme="light"] {
-  --bg: #f3f4f6;
+  --bg: #f6f7fa;
   --surface: #ffffff;
-  --surface-2: #e8ebf0;
-  --border: #d1d5db;
-  --text: #111827;
-  --muted: #4b5563;
-  --accent: #f59e0b;
-  --accent-ink: #111827;
+  --surface-2: #eef1f7;
+  --border: #e2e6ef;
+  --text: #1a2232;
+  --muted: #6b7484;
+  --accent: #f0a93c;
+  --accent-ink: #3d2706;
   /* világos alapon a narancs szöveg olvashatatlan: sötétebb borostyán */
-  --accent-text: #a1590a;
-  --danger: #dc2626;
-  --ok: #15803d;
-  --warn: #a1590a;
-  --info: #2563eb;
-  --map-bg: #e6eaf0;
+  --accent-text: #9a5c0c;
+  --danger: #d9534f;
+  --ok: #3f9d6a;
+  --warn: #a8720f;
+  --info: #4376cf;
+  --map-bg: #e9edf4;
 }
 
 * { box-sizing: border-box; }
@@ -1719,7 +1731,268 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .section-torles:hover { background: color-mix(in srgb, var(--danger) 12%, transparent); }
 
+/* =====================================================================
+   Vonalas ikonkészlet
+   Az emodzsik helyett egységes, vékony vonalas ikonok. Minden készüléken
+   ugyanúgy néznek ki, és a szöveg színét veszik fel.
+   ===================================================================== */
+
+.ikon-keszlet { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+.ik {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  display: block;
+  color: inherit;
+}
+.btn .ik { width: 17px; height: 17px; }
+.btn.small .ik { width: 16px; height: 16px; }
+.btn.tiny .ik { width: 15px; height: 15px; }
+.icon-btn .ik { width: 20px; height: 20px; }
+.map-zoom-btn .ik { width: 19px; height: 19px; }
+.mode .ik { width: 21px; height: 21px; }
+
+/* az ikonos gombokban a szöveg és az ikon egy sorban, középen */
+.icon-btn { display: inline-flex; align-items: center; justify-content: center; }
+
+/* =====================================================================
+   Halványabb, modern felületek
+   ===================================================================== */
+
+.card, .item, .kozut-row, .home-verzio, .modal {
+  box-shadow: var(--arnyek);
+}
+
+.btn.primary {
+  /* a telt narancs helyett halvány alap, határozott kerettel: nyugodtabb,
+     de ugyanúgy ez a legerősebb gomb a képernyőn */
+  background: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 70%, #000 0%);
+  color: var(--accent-ink);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+.btn.ghost {
+  background: var(--surface);
+  border-color: var(--border);
+}
+.btn.ghost:active { background: var(--surface-2); }
+
+/* =====================================================================
+   Szerkesztő: módválasztó
+   ===================================================================== */
+
+.modebar {
+  background: var(--surface);
+  border-color: var(--border);
+  gap: 2px;
+  padding: 5px;
+  box-shadow: var(--arnyek);
+}
+.mode {
+  gap: 5px;
+  min-height: 60px;
+  padding: 8px 2px;
+  border-radius: 11px;
+  transition: background .13s, color .13s;
+}
+.mode-label { font-size: 11px; font-weight: 550; }
+.mode.on {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  box-shadow: inset 0 0 0 1.5px var(--accent-line);
+  font-weight: 680;
+}
+.mode.on .mode-label { color: var(--accent-text); }
+.mode:not(.on):active { background: var(--surface-2); }
+
+/* =====================================================================
+   Kiemelt főgomb — ez viszi a szerkesztőbe
+   ===================================================================== */
+
+.fo-gomb {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  padding: 13px 14px;
+  border-radius: var(--radius);
+  border: 1px solid var(--accent-line);
+  background: linear-gradient(180deg,
+    var(--accent-soft),
+    color-mix(in srgb, var(--accent) 5%, var(--surface)));
+  color: var(--text);
+  cursor: pointer;
+  box-shadow: var(--arnyek);
+  -webkit-tap-highlight-color: transparent;
+}
+.fo-gomb:active { transform: translateY(1px); }
+.fo-gomb-ikon {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  background: var(--surface);
+  border: 1px solid var(--accent-line);
+  color: var(--accent-text);
+}
+.fo-gomb-ikon .ik { width: 21px; height: 21px; }
+.fo-gomb-szoveg { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.fo-gomb-cim { font-size: 15.5px; font-weight: 680; letter-spacing: -.01em; }
+.fo-gomb-alcim { font-size: 12.5px; line-height: 1.35; color: var(--muted); }
+.fo-gomb-nyil { flex: none; font-size: 21px; color: var(--muted); }
+
+/* =====================================================================
+   Értesítés: teljes képernyős felület fölött felülre kerül, hogy ne
+   takarja el a lenti módválasztót
+   ===================================================================== */
+
+body.modal-open #toast {
+  bottom: auto;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  transform: translate(-50%, -16px);
+}
+body.modal-open #toast.show { transform: translate(-50%, 0); }
+
+/* =====================================================================
+   Érintőfelületek telefonon
+   ===================================================================== */
+
+@media (pointer: coarse) {
+  .btn.tiny { min-height: 36px; padding: 7px 11px; }
+  .btn.small { min-height: 40px; }
+  .icon-btn { min-width: 42px; min-height: 42px; }
+  .map-zoom-btn { width: 40px; height: 40px; }
+  .mode { min-height: 62px; }
+}
+
+/* az értesítés a felső sáv ALATT jelenjen meg, ne takarja a címet */
+body.modal-open #toast {
+  top: calc(58px + env(safe-area-inset-top, 0px));
+}
+
+/* =====================================================================
+   Kezdőlap: halványabb, nyugodtabb felületek
+   ===================================================================== */
+
+/* A telepítési ajánlat eddig egy nagy, telt narancs blokk volt szaggatott
+   kerettel. Most halvány alap, vékony folytonos keret, visszafogott gomb. */
+.install-card {
+  border: 1px solid var(--accent-line);
+  background: var(--accent-soft);
+  box-shadow: var(--arnyek);
+}
+.install-card .install-icon {
+  background: var(--surface);
+  border-color: var(--accent-line);
+}
+.install-card .btn.primary {
+  background: var(--surface);
+  color: var(--accent-text);
+  border-color: var(--accent-line);
+  box-shadow: none;
+  font-weight: 650;
+}
+.install-card .btn.primary:active { background: var(--accent-soft); }
+
+/* A fejléc-kártya telefonon kényelmetlenül tördelt: a szlogen három sorba
+   tört, a leírás pedig elvágódott. Telefonon egymás alá rendezzük. */
+.home-hely {
+  box-shadow: var(--arnyek);
+  border-color: var(--border);
+}
+.home-hely-szelv { font-size: 15.5px; line-height: 1.3; }
+.home-hely-meta { white-space: normal; font-size: 12px; line-height: 1.35; }
+
+@media (max-width: 560px) {
+  .home-hely { flex-wrap: wrap; row-gap: 8px; }
+  .home-hely-kozep { flex-basis: 100%; order: 2; }
+  .home-hely-ut { order: 1; }
+  .home-hely-ind { order: 1; margin-left: auto; }
+}
+
+/* A választókártyák: halvány színezés, finom keret, nyugodt árnyék */
+.mode-card {
+  box-shadow: var(--arnyek);
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--tint) 7%, var(--surface)),
+    var(--surface));
+  border-color: color-mix(in srgb, var(--tint) 22%, var(--border));
+}
+.mode-card:hover {
+  border-color: color-mix(in srgb, var(--tint) 45%, var(--border));
+  box-shadow: var(--arnyek-emelt);
+}
+.mode-card .mode-icon {
+  background: color-mix(in srgb, var(--tint) 11%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--tint) 24%, transparent);
+}
+.mode-tag {
+  background: color-mix(in srgb, var(--tint) 10%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--tint) 20%, transparent);
+}
+
+/* a térképjelvényben és a listákban soron belül álljon az ikon */
+.map-badge .ik, .kozut-hit .ik {
+  display: inline-block;
+  vertical-align: -3px;
+  width: 16px;
+  height: 16px;
+}
+.btn.rec .ik { width: 16px; height: 16px; }
+
+/* Az élő kísérés a szállítás napjának gombja: fontos, de ne versenyezzen
+   a kiemelt szerkesztéssel — halvány zöld, mint a „Bejárás indítása”. */
+#start-escort {
+  background: var(--ok-soft);
+  border-color: color-mix(in srgb, var(--ok) 32%, transparent);
+  color: var(--text);
+  box-shadow: var(--arnyek);
+  font-weight: 650;
+}
+#start-escort:active { background: color-mix(in srgb, var(--ok) 18%, var(--surface)); }
+
 </style>
+
+<svg class="ikon-keszlet" aria-hidden="true" focusable="false">
+  <symbol id="ik-nezet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 4.5 11 20l2.1-6.4L19.5 11z"/></symbol>
+  <symbol id="ik-rajz" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h3.5L18 8.5a2.1 2.1 0 0 0-3-3L4.5 16z"/><path d="M14 7l3 3"/></symbol>
+  <symbol id="ik-kozut" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="4" width="15" height="16.5" rx="2.2"/><path d="M9 3h6v2.6H9z"/><path d="M8.5 11h7M8.5 15h4.5"/></symbol>
+  <symbol id="ik-pont" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s6.5-6 6.5-10.5a6.5 6.5 0 1 0-13 0C5.5 15 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.4"/></symbol>
+  <symbol id="ik-szakasz" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="6.5" cy="18" r="2.2"/><circle cx="6.5" cy="6" r="2.2"/><path d="M8.3 7.4 19 18M8.3 16.6 19 6"/></symbol>
+  <symbol id="ik-jelzes" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.2 20.4 14H3.6z"/><path d="M12 7.6v3.1M12 12.6v.1"/><path d="M12 14v6.6M9 20.8h6"/></symbol>
+  <symbol id="ik-kereses" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.3"/><path d="m15.8 15.8 4.2 4.2"/></symbol>
+  <symbol id="ik-terkep" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m3.8 6.4 5.2-2 6 2.2 5.2-2v13l-5.2 2-6-2.2-5.2 2z"/><path d="M9 4.4v13.9M15 6.6v13.9"/></symbol>
+  <symbol id="ik-illesztes" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 4.5h-5v5M14.5 19.5h5v-5M19.5 9.5v-5h-5M4.5 14.5v5h5"/></symbol>
+  <symbol id="ik-nagyit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5.5v13M5.5 12h13"/></symbol>
+  <symbol id="ik-kicsinyit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 12h13"/></symbol>
+  <symbol id="ik-foto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5h3.2l1.6-2.4h7.4l1.6 2.4h3.2v10H3.5z"/><circle cx="12" cy="13.3" r="3.5"/></symbol>
+  <symbol id="ik-video" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.2" y="6.5" width="12.6" height="11" rx="2"/><path d="m15.8 11 5-2.8v7.6l-5-2.8z"/></symbol>
+  <symbol id="ik-hang" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="9.3" y="3" width="5.4" height="10.4" rx="2.7"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"/><path d="M12 18v3"/></symbol>
+  <symbol id="ik-allapot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.2 21 19.5H3z"/><path d="M12 10v4M12 16.6v.1"/></symbol>
+  <symbol id="ik-jegyzet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5h9.5L19 9v10.5H5z"/><path d="M14.2 4.6V9H19"/><path d="M8 12.5h7M8 16h4.5"/></symbol>
+  <symbol id="ik-felvetel" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5.5"/></symbol>
+  <symbol id="ik-szem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2.8 12S6.5 6.2 12 6.2 21.2 12 21.2 12 17.5 17.8 12 17.8 2.8 12 2.8 12z"/><circle cx="12" cy="12" r="2.7"/></symbol>
+  <symbol id="ik-ellenorzes" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.2 19.5 6v6.1c0 4.2-3 7.2-7.5 8.7-4.5-1.5-7.5-4.5-7.5-8.7V6z"/><path d="m8.8 12 2.3 2.3 4.1-4.6"/></symbol>
+  <symbol id="ik-riport" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 3.8h8L18.5 9v11.2h-13z"/><path d="M13.3 3.9V9h5.1"/><path d="M8.5 13h7M8.5 16.5h4.5"/></symbol>
+  <symbol id="ik-urlap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="4" width="15" height="16.5" rx="2.2"/><path d="M9 3h6v2.6H9z"/><path d="M8.5 11h7M8.5 15h4.5"/></symbol>
+  <symbol id="ik-mentes" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.8v10.4"/><path d="m7.8 10.2 4.2 4 4.2-4"/><path d="M4.5 17v3h15v-3"/></symbol>
+  <symbol id="ik-export" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14.2V3.8"/><path d="m7.8 7.8 4.2-4 4.2 4"/><path d="M4.5 14v6h15v-6"/></symbol>
+  <symbol id="ik-csatol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18.5 11.5 12 18a4.2 4.2 0 0 1-6-6l7-7a2.8 2.8 0 0 1 4 4l-7 7a1.4 1.4 0 0 1-2-2l6.3-6.3"/></symbol>
+  <symbol id="ik-kuka" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 6.5h15"/><path d="M9.5 6.5V4h5v2.5"/><path d="M6.5 6.5 7.4 20h9.2l.9-13.5"/></symbol>
+  <symbol id="ik-vissza" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 10.5h10a5 5 0 0 1 0 10H9"/><path d="m8.2 6.2-3.7 4.3 3.7 4.3"/></symbol>
+  <symbol id="ik-ujra" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 10.5h-10a5 5 0 0 0 0 10H15"/><path d="m15.8 6.2 3.7 4.3-3.7 4.3"/></symbol>
+  <symbol id="ik-kesz" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.6 4.6 4.6L19 7.2"/></symbol>
+  <symbol id="ik-elore" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V5"/><path d="m6.5 10.5 5.5-5.5 5.5 5.5"/></symbol>
+  <symbol id="ik-hatra" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v15"/><path d="m6.5 13.5 5.5 5.5 5.5-5.5"/></symbol>
+  <symbol id="ik-ut" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 3.5 5 20.5M16.5 3.5 19 20.5"/><path d="M12 4.5v3M12 10.5v3M12 16.5v3"/></symbol>
+  <symbol id="ik-letoltes" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M4.5 19.5h15"/></symbol>
+  <symbol id="ik-mappa" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 6.5h5.6l2 2.6h9.4V19a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="ik-bezar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 5.5 18.5 18.5M18.5 5.5 5.5 18.5"/></symbol>
+</svg>
 
 <!-- Nem biztonságos kapcsolat: csak felajánljuk a váltást, nem kényszerítjük.
      (Az automatikus átirányítás ellehetetlenítette az oldalt ott, ahol a
@@ -1727,7 +2000,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 <div id="https-bar" class="https-bar" hidden>
   <span>A kapcsolat nem biztonságos.</span>
   <button id="https-switch" class="btn tiny" type="button">Váltás https-re</button>
-  <button id="https-hide" class="icon-btn" type="button" aria-label="Bezárás">✕</button>
+  <button id="https-hide" class="icon-btn" type="button" aria-label="Bezárás"><svg class="ik" aria-hidden="true"><use href="#ik-bezar"/></svg></button>
 </div>
 
 <header id="topbar">
@@ -1746,7 +2019,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
         <!-- a szlogen helyén az aktuális útszám és km szelvény -->
         <button id="home-hely" class="home-hely" type="button">
-          <span id="home-hely-ut" class="home-hely-ut">—</span>
+          <span id="home-hely-ut" class="home-hely-ut halvany">—</span>
           <span class="home-hely-kozep">
             <span id="home-hely-szelv" class="home-hely-szelv">Tervezés. Biztonság. Engedélyezés.</span>
             <span id="home-hely-meta" class="home-hely-meta">Útvonalbejárás túlméretes és túlsúlyos szállítmányhoz</span>
@@ -1762,7 +2035,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
           <span id="home-install-desc" class="muted small">Így külön alkalmazásként indul: nagyobb képernyő, nincs böngészősáv, és internet nélkül is működik.</span>
         </span>
         <button id="home-install-btn" class="btn primary small" type="button">Letöltés ikonként</button>
-        <button id="home-install-hide" class="icon-btn" type="button" aria-label="Most nem">✕</button>
+        <button id="home-install-hide" class="icon-btn" type="button" aria-label="Most nem"><svg class="ik" aria-hidden="true"><use href="#ik-bezar"/></svg></button>
       </div>
 
       <div class="mode-grid">
@@ -1849,7 +2122,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
           <input id="opt-online" type="checkbox">
           <span>Online kiegészítés (útra illesztés, útszám — internetet használ)</span>
         </label>
-        <button id="opt-install" class="btn ghost small">⬇️ Mentés ikonként a készülékre</button>
+        <button id="opt-install" class="btn ghost small"><svg class="ik" aria-hidden="true"><use href="#ik-letoltes"/></svg> Mentés ikonként a készülékre</button>
         <button id="import-btn" class="btn ghost small">Mentés visszatöltése (JSON)</button>
         <input id="import-file" type="file" accept="application/json" hidden>
         <p id="storage-info" class="muted small"></p>
@@ -1864,9 +2137,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
       <div class="track-map">
         <canvas id="track-canvas" aria-label="Rögzített nyomvonal"></canvas>
         <div class="map-zoom">
-          <button id="track-zoom-in" class="map-zoom-btn" title="Nagyítás" aria-label="Nagyítás">＋</button>
-          <button id="track-zoom-out" class="map-zoom-btn" title="Kicsinyítés" aria-label="Kicsinyítés">－</button>
-          <button id="track-fit" class="map-zoom-btn" title="Teljes nyomvonal" aria-label="Teljes nyomvonal" hidden>⤢</button>
+          <button id="track-zoom-in" class="map-zoom-btn" title="Nagyítás" aria-label="Nagyítás"><svg class="ik" aria-hidden="true"><use href="#ik-nagyit"/></svg></button>
+          <button id="track-zoom-out" class="map-zoom-btn" title="Kicsinyítés" aria-label="Kicsinyítés"><svg class="ik" aria-hidden="true"><use href="#ik-kicsinyit"/></svg></button>
+          <button id="track-fit" class="map-zoom-btn" title="Teljes nyomvonal" aria-label="Teljes nyomvonal" hidden><svg class="ik" aria-hidden="true"><use href="#ik-illesztes"/></svg></button>
         </div>
       </div>
       <div class="track-stats">
@@ -1882,41 +2155,48 @@ button, input, select, textarea { font: inherit; color: inherit; }
           <span id="live-szelv" class="live-szelv">—</span>
           <span id="live-meta" class="live-meta"></span>
         </span>
-        <button id="live-utcakep" class="btn ghost tiny" type="button" title="Utcakép ezen a ponton">👁 Utcakép</button>
+        <button id="live-utcakep" class="btn ghost tiny" type="button" title="Utcakép ezen a ponton"><svg class="ik" aria-hidden="true"><use href="#ik-szem"/></svg> Utcakép</button>
       </div>
 
       <div class="track-actions">
-        <button id="rec-toggle" class="btn rec">● Nyomvonal rögzítése</button>
+        <button id="rec-toggle" class="btn rec"><svg class="ik" aria-hidden="true"><use href="#ik-felvetel"/></svg> Nyomvonal rögzítése</button>
         <button id="rec-mark" class="btn ghost small" disabled>Pont jelölése</button>
       </div>
-      <button id="edit-track" class="btn ghost small block">Nyomvonal szerkesztése</button>
+      <button id="edit-track" class="fo-gomb" type="button">
+        <span class="fo-gomb-ikon"><svg class="ik" aria-hidden="true"><use href="#ik-rajz"/></svg></span>
+        <span class="fo-gomb-szoveg">
+          <span class="fo-gomb-cim">Útvonal szerkesztése</span>
+          <span class="fo-gomb-alcim">Rajzolás, Közút útvonala, pontok, jelzésképek</span>
+        </span>
+        <span class="fo-gomb-nyil" aria-hidden="true">›</span>
+      </button>
       <button id="reject-summary" class="reject-summary" hidden></button>
       <button id="dim-screen" class="btn ghost small block" hidden>Képernyő elsötétítése (rögzítés fut tovább)</button>
-      <button id="start-escort" class="btn primary small block">Élő kísérés a szállításhoz</button>
+      <button id="start-escort" class="btn small block" type="button"><svg class="ik" aria-hidden="true"><use href="#ik-pont"/></svg> Élő kísérés a szállításhoz</button>
       <p id="gps-status" class="muted small"></p>
     </div>
 
     <div class="capture-bar">
       <button id="cap-photo" class="cap">
-        <span class="cap-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5h3.2L8 6h8l1.8 2.5H21v10H3z"/><circle cx="12" cy="13" r="3.4"/></svg></span><span>Fotó</span>
+        <span class="cap-icon" aria-hidden="true"><svg class="ik" style="width:22px;height:22px"><use href="#ik-foto"/></svg></span><span>Fotó</span>
       </button>
       <button id="cap-audio" class="cap">
-        <span class="cap-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.6" width="6" height="11" rx="3"/><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5V21"/></svg></span><span>Hangjegyzet</span>
+        <span class="cap-icon" aria-hidden="true"><svg class="ik" style="width:22px;height:22px"><use href="#ik-hang"/></svg></span><span>Hangjegyzet</span>
       </button>
       <button id="cap-video" class="cap">
-        <span class="cap-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.6" y="6.5" width="13" height="11" rx="2"/><path d="M15.6 11l5.8-3v8l-5.8-3z"/></svg></span><span>Videó</span>
+        <span class="cap-icon" aria-hidden="true"><svg class="ik" style="width:22px;height:22px"><use href="#ik-video"/></svg></span><span>Videó</span>
       </button>
       <button id="cap-condition" class="cap">
-        <span class="cap-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 22 20H2z"/><path d="M12 9.5v4.5M12 17h.01"/></svg></span><span>Állapot / tábla</span>
+        <span class="cap-icon" aria-hidden="true"><svg class="ik" style="width:22px;height:22px"><use href="#ik-allapot"/></svg></span><span>Állapot / tábla</span>
       </button>
       <button id="cap-sign" class="cap">
-        <span class="cap-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5h18v6H3z"/><path d="M3 7.5v12M21 7.5v12"/><path d="m5.5 13.5 5-6M11 13.5l5-6"/></svg></span><span>Jelzéskép</span>
+        <span class="cap-icon" aria-hidden="true"><svg class="ik" style="width:22px;height:22px"><use href="#ik-jelzes"/></svg></span><span>Jelzéskép</span>
       </button>
       <button id="cap-note" class="cap">
-        <span class="cap-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3.5h9l5 5V20a.5.5 0 0 1-.5.5h-13A.5.5 0 0 1 5 20z"/><path d="M14 3.5V9h5"/><path d="M8.5 13h7M8.5 16.5h4.5"/></svg></span><span>Jegyzet</span>
+        <span class="cap-icon" aria-hidden="true"><svg class="ik" style="width:22px;height:22px"><use href="#ik-jegyzet"/></svg></span><span>Jegyzet</span>
       </button>
       <button id="cap-import" class="cap">
-        <span class="cap-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6.5h6l2 2.5h10V19a.5.5 0 0 1-.5.5h-15A.5.5 0 0 1 3 19z"/></svg></span><span>Képek a gépről</span>
+        <span class="cap-icon" aria-hidden="true"><svg class="ik" style="width:22px;height:22px"><use href="#ik-mappa"/></svg></span><span>Képek a gépről</span>
       </button>
       <input id="photo-input" type="file" accept="image/*" capture="environment" hidden multiple>
       <!-- capture nélkül: meglévő képek behozatalához (otthoni szerkesztés) -->
@@ -1949,13 +2229,13 @@ button, input, select, textarea { font: inherit; color: inherit; }
       <button id="backup-status" class="backup-status"></button>
 
       <div class="btn-grid">
-        <button id="check-clearance" class="btn primary small">⚠️ Elfér a szerelvény?</button>
-        <button id="export-html" class="btn primary small">📄 Riport (HTML)</button>
-        <button id="kozut-open" class="btn primary small">📋 Közút dokumentumok kitöltése</button>
-        <button id="export-json" class="btn ghost small">💾 Mentés</button>
-        <button id="export-more" class="btn ghost small">⤓ Export</button>
+        <button id="check-clearance" class="btn primary small"><svg class="ik" aria-hidden="true"><use href="#ik-allapot"/></svg> Elfér a szerelvény?</button>
+        <button id="export-html" class="btn primary small"><svg class="ik" aria-hidden="true"><use href="#ik-riport"/></svg> Riport (HTML)</button>
+        <button id="kozut-open" class="btn primary small"><svg class="ik" aria-hidden="true"><use href="#ik-urlap"/></svg> Közút dokumentumok kitöltése</button>
+        <button id="export-json" class="btn ghost small"><svg class="ik" aria-hidden="true"><use href="#ik-mentes"/></svg> Mentés</button>
+        <button id="export-more" class="btn ghost small"><svg class="ik" aria-hidden="true"><use href="#ik-hatra"/></svg> Export</button>
         <button id="edit-session" class="btn ghost small">Adatok szerkesztése</button>
-        <button id="open-track-map" class="btn ghost small">🗺️ Pontos nyomvonal térképen</button>
+        <button id="open-track-map" class="btn ghost small"><svg class="ik" aria-hidden="true"><use href="#ik-terkep"/></svg> Pontos nyomvonal térképen</button>
         <button id="delete-session" class="btn danger small">Bejárás törlése</button>
       </div>
     </div>
@@ -1986,8 +2266,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
       <div id="hz-mogottunk" class="hz-lista"></div>
 
       <div class="hz-lab">
-        <button id="hz-utcakep" class="btn ghost small">👁 Utcakép itt</button>
-        <button id="hz-pont" class="btn ghost small">📍 Pont felvétele ide</button>
+        <button id="hz-utcakep" class="btn ghost small"><svg class="ik" aria-hidden="true"><use href="#ik-szem"/></svg> Utcakép itt</button>
+        <button id="hz-pont" class="btn ghost small"><svg class="ik" aria-hidden="true"><use href="#ik-pont"/></svg> Pont felvétele ide</button>
       </div>
       <p id="hz-jarmu" class="muted small"></p>
       <p class="muted small">
@@ -2029,7 +2309,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 <!-- ================================================ fotó-szerkesztő -->
 <div id="editor" class="overlay" hidden>
   <header class="overlay-bar">
-    <button id="editor-cancel" class="icon-btn" aria-label="Bezárás">✕</button>
+    <button id="editor-cancel" class="icon-btn" aria-label="Bezárás"><svg class="ik" aria-hidden="true"><use href="#ik-bezar"/></svg></button>
     <h2 id="editor-title">Fotó jelölése</h2>
     <button id="editor-save" class="btn primary small">Mentés</button>
   </header>
@@ -2058,8 +2338,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
         <span class="muted small">Gyors beszúrás:</span>
         <button type="button" class="btn ghost tiny" data-quickdir="left">⟸ Balra</button>
         <button type="button" class="btn ghost tiny" data-quickdir="right">Jobbra ⟹</button>
-        <button type="button" class="btn ghost tiny" data-quickdir="up">⇧ Előre</button>
-        <button type="button" class="btn ghost tiny" data-quickdir="down">⇩ Hátra</button>
+        <button type="button" class="btn ghost tiny" data-quickdir="up"><svg class="ik" aria-hidden="true"><use href="#ik-elore"/></svg> Előre</button>
+        <button type="button" class="btn ghost tiny" data-quickdir="down"><svg class="ik" aria-hidden="true"><use href="#ik-hatra"/></svg> Hátra</button>
       </div>
     </div>
 
@@ -2091,8 +2371,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
     <div class="editor-row">
       <span id="editor-count" class="muted small">Nincs jelölés</span>
       <div class="spacer"></div>
-      <button id="editor-undo" class="btn ghost tiny">↶ Vissza</button>
-      <button id="editor-redo" class="btn ghost tiny">↷ Újra</button>
+      <button id="editor-undo" class="btn ghost tiny"><svg class="ik" aria-hidden="true"><use href="#ik-vissza"/></svg> Vissza</button>
+      <button id="editor-redo" class="btn ghost tiny"><svg class="ik" aria-hidden="true"><use href="#ik-ujra"/></svg> Újra</button>
       <button id="editor-clear" class="btn ghost tiny">Összes törlése</button>
     </div>
   </div>
@@ -2101,7 +2381,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 <!-- =================================== Közút dokumentumok kitöltése -->
 <div id="kozut" class="overlay" hidden>
   <header class="overlay-bar">
-    <button id="kozut-close" class="icon-btn" aria-label="Bezárás">✕</button>
+    <button id="kozut-close" class="icon-btn" aria-label="Bezárás"><svg class="ik" aria-hidden="true"><use href="#ik-bezar"/></svg></button>
     <h2>Közút dokumentumok</h2>
   </header>
 
@@ -2116,7 +2396,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
     <div id="kozut-list" class="kozut-list"></div>
     <input id="kozut-file" type="file" multiple hidden
       accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
-    <button id="kozut-add" class="btn ghost small block">📎 .docx fájlok betöltése</button>
+    <button id="kozut-add" class="btn ghost small block"><svg class="ik" aria-hidden="true"><use href="#ik-csatol"/></svg> .docx fájlok betöltése</button>
 
     <h3 class="section-head">2. Közös adatok</h3>
     <div id="kozut-form" class="kozut-fields"></div>
@@ -2138,7 +2418,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
     </p>
     <div id="kozut-net" class="kozut-net"></div>
     <input id="kozut-net-file" type="file" hidden multiple accept=".geojson,.json,.zip,.shp,.dbf,application/geo+json,application/json,application/zip">
-    <button id="kozut-net-add" class="btn ghost small block">🛣️ Úthálózati fájl betöltése</button>
+    <button id="kozut-net-add" class="btn ghost small block"><svg class="ik" aria-hidden="true"><use href="#ik-ut"/></svg> Úthálózati fájl betöltése</button>
 
     <h3 class="section-head">4. Helyszínek (a jegyzékhez és a részletezőhöz)</h3>
     <p class="hint">
@@ -2152,14 +2432,14 @@ button, input, select, textarea { font: inherit; color: inherit; }
   </div>
 
   <div class="kozut-foot">
-    <button id="kozut-fill" class="btn primary block">📥 Mind kitöltése és letöltése</button>
+    <button id="kozut-fill" class="btn primary block"><svg class="ik" aria-hidden="true"><use href="#ik-letoltes"/></svg> Mind kitöltése és letöltése</button>
   </div>
 </div>
 
 <!-- ============================================== élő kísérés -->
 <div id="escort" class="overlay" hidden>
   <header class="overlay-bar">
-    <button id="escort-close" class="icon-btn" aria-label="Kilépés">✕</button>
+    <button id="escort-close" class="icon-btn" aria-label="Kilépés"><svg class="ik" aria-hidden="true"><use href="#ik-bezar"/></svg></button>
     <h2>Élő kísérés</h2>
     <span id="escort-gps" class="muted small">GPS…</span>
   </header>
@@ -2170,10 +2450,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
   <div id="escort-stage">
     <canvas id="escort-canvas"></canvas>
     <div class="map-zoom">
-      <button id="escort-zoom-in" class="map-zoom-btn" title="Nagyítás" aria-label="Nagyítás">＋</button>
-      <button id="escort-zoom-out" class="map-zoom-btn" title="Kicsinyítés" aria-label="Kicsinyítés">－</button>
-      <button id="escort-follow" class="map-zoom-btn active" title="Középre: a saját pozíció követése" aria-label="Saját pozíció követése">📍</button>
-      <button id="escort-fit" class="map-zoom-btn" title="Teljes útvonal" aria-label="Teljes útvonal">⤢</button>
+      <button id="escort-zoom-in" class="map-zoom-btn" title="Nagyítás" aria-label="Nagyítás"><svg class="ik" aria-hidden="true"><use href="#ik-nagyit"/></svg></button>
+      <button id="escort-zoom-out" class="map-zoom-btn" title="Kicsinyítés" aria-label="Kicsinyítés"><svg class="ik" aria-hidden="true"><use href="#ik-kicsinyit"/></svg></button>
+      <button id="escort-follow" class="map-zoom-btn active" title="Középre: a saját pozíció követése" aria-label="Saját pozíció követése"><svg class="ik" aria-hidden="true"><use href="#ik-pont"/></svg></button>
+      <button id="escort-fit" class="map-zoom-btn" title="Teljes útvonal" aria-label="Teljes útvonal"><svg class="ik" aria-hidden="true"><use href="#ik-illesztes"/></svg></button>
     </div>
   </div>
 
@@ -2182,11 +2462,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
     <div class="escort-add">
       <span class="muted small">Új észrevétel:</span>
-      <button id="escort-add-photo" class="btn ghost tiny">📷 Fotó</button>
-      <button id="escort-add-video" class="btn ghost tiny">🎬 Videó</button>
-      <button id="escort-add-audio" class="btn ghost tiny">🎙️ Hang</button>
-      <button id="escort-add-condition" class="btn ghost tiny">⚠️ Állapot</button>
-      <button id="escort-add-sign" class="btn ghost tiny">🚧 Jelzéskép</button>
+      <button id="escort-add-photo" class="btn ghost tiny"><svg class="ik" aria-hidden="true"><use href="#ik-foto"/></svg> Fotó</button>
+      <button id="escort-add-video" class="btn ghost tiny"><svg class="ik" aria-hidden="true"><use href="#ik-video"/></svg> Videó</button>
+      <button id="escort-add-audio" class="btn ghost tiny"><svg class="ik" aria-hidden="true"><use href="#ik-hang"/></svg> Hang</button>
+      <button id="escort-add-condition" class="btn ghost tiny"><svg class="ik" aria-hidden="true"><use href="#ik-allapot"/></svg> Állapot</button>
+      <button id="escort-add-sign" class="btn ghost tiny"><svg class="ik" aria-hidden="true"><use href="#ik-jelzes"/></svg> Jelzéskép</button>
     </div>
 
     <div class="editor-row">
@@ -2247,14 +2527,14 @@ button, input, select, textarea { font: inherit; color: inherit; }
 <!-- ============================================ nyomvonal-szerkesztő -->
 <div id="trackedit" class="overlay" hidden>
   <header class="overlay-bar">
-    <button id="trackedit-close" class="icon-btn" aria-label="Bezárás">✕</button>
+    <button id="trackedit-close" class="icon-btn" aria-label="Bezárás"><svg class="ik" aria-hidden="true"><use href="#ik-bezar"/></svg></button>
     <h2>Szerkesztés</h2>
     <div class="zoom-group">
-      <button id="trackedit-goto" class="btn ghost tiny" title="Ugrás helyre">🔍<span class="lbl"> Ugrás helyre</span></button>
-      <button id="trackedit-map" class="btn ghost tiny" title="Alaptérkép">🗺️<span class="lbl"> Térkép</span></button>
+      <button id="trackedit-goto" class="btn ghost tiny" title="Ugrás helyre"><svg class="ik" aria-hidden="true"><use href="#ik-kereses"/></svg><span class="lbl"> Ugrás helyre</span></button>
+      <button id="trackedit-map" class="btn ghost tiny" title="Alaptérkép"><svg class="ik" aria-hidden="true"><use href="#ik-terkep"/></svg><span class="lbl"> Térkép</span></button>
       <button id="trackedit-zoom-out" class="icon-btn" aria-label="Kicsinyítés">−</button>
       <button id="trackedit-zoom-in" class="icon-btn" aria-label="Nagyítás">+</button>
-      <button id="trackedit-fit" class="btn ghost tiny" title="Teljes útvonal">⤢<span class="lbl"> Illesztés</span></button>
+      <button id="trackedit-fit" class="btn ghost tiny" title="Teljes útvonal"><svg class="ik" aria-hidden="true"><use href="#ik-illesztes"/></svg><span class="lbl"> Illesztés</span></button>
     </div>
   </header>
 
@@ -2267,23 +2547,23 @@ button, input, select, textarea { font: inherit; color: inherit; }
     <div class="editor-panel">
       <!-- Mit csinál most a koppintás: egy helyen, mindig látszik -->
       <div class="modebar" id="trackedit-modes" role="tablist">
-        <button class="mode" type="button" data-mode="view" role="tab">
-          <span class="mode-icon">👆</span><span class="mode-label">Nézegetés</span>
+        <button class="mode" type="button" data-mode="view" role="tab" title="Nézegetés" aria-label="Nézegetés">
+          <svg class="ik mode-icon" aria-hidden="true"><use href="#ik-nezet"/></svg><span class="mode-label">Nézet</span>
         </button>
-        <button class="mode" type="button" data-mode="draw" role="tab">
-          <span class="mode-icon">✏️</span><span class="mode-label">Útvonal tervezése</span>
+        <button class="mode" type="button" data-mode="draw" role="tab" title="Útvonal tervezése" aria-label="Útvonal tervezése">
+          <svg class="ik mode-icon" aria-hidden="true"><use href="#ik-rajz"/></svg><span class="mode-label">Rajzolás</span>
         </button>
-        <button class="mode" type="button" data-mode="kozut" role="tab">
-          <span class="mode-icon">📋</span><span class="mode-label">Közút útvonala</span>
+        <button class="mode" type="button" data-mode="kozut" role="tab" title="Közút útvonala" aria-label="Közút útvonala">
+          <svg class="ik mode-icon" aria-hidden="true"><use href="#ik-kozut"/></svg><span class="mode-label">Közút</span>
         </button>
-        <button class="mode" type="button" data-mode="add" role="tab">
-          <span class="mode-icon">📍</span><span class="mode-label">Pont felvétele</span>
+        <button class="mode" type="button" data-mode="add" role="tab" title="Pont felvétele" aria-label="Pont felvétele">
+          <svg class="ik mode-icon" aria-hidden="true"><use href="#ik-pont"/></svg><span class="mode-label">Pont</span>
         </button>
-        <button class="mode" type="button" data-mode="select" role="tab">
-          <span class="mode-icon">✂️</span><span class="mode-label">Szakasz kijelölése</span>
+        <button class="mode" type="button" data-mode="select" role="tab" title="Szakasz kijelölése" aria-label="Szakasz kijelölése">
+          <svg class="ik mode-icon" aria-hidden="true"><use href="#ik-szakasz"/></svg><span class="mode-label">Szakasz</span>
         </button>
-        <button class="mode" type="button" data-mode="jelzes" role="tab">
-          <span class="mode-icon">🚧</span><span class="mode-label">Jelzéskép</span>
+        <button class="mode" type="button" data-mode="jelzes" role="tab" title="Jelzéskép" aria-label="Jelzéskép">
+          <svg class="ik mode-icon" aria-hidden="true"><use href="#ik-jelzes"/></svg><span class="mode-label">Jelzés</span>
         </button>
       </div>
 
@@ -2292,10 +2572,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
       <!-- rajzolás -->
       <div class="editor-row" id="trackedit-drawbar" hidden>
-        <button id="trackedit-draw-done" class="btn primary small">✓ Szakasz kész</button>
-        <button id="trackedit-draw-undo" class="btn ghost small">↶ Vissza</button>
+        <button id="trackedit-draw-done" class="btn primary small"><svg class="ik" aria-hidden="true"><use href="#ik-kesz"/></svg> Szakasz kész</button>
+        <button id="trackedit-draw-undo" class="btn ghost small"><svg class="ik" aria-hidden="true"><use href="#ik-vissza"/></svg> Vissza</button>
         <button id="trackedit-draw-cancel" class="btn ghost small">Eldobás</button>
-        <button id="trackedit-roadsnap" class="btn ghost small" hidden>🛣️ Úthoz illesztés</button>
+        <button id="trackedit-roadsnap" class="btn ghost small" hidden><svg class="ik" aria-hidden="true"><use href="#ik-ut"/></svg> Úthoz illesztés</button>
       </div>
 
       <!-- szakasz kijelölése -->
@@ -2305,7 +2585,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
         <div class="editor-row">
           <button id="trackedit-drawnsel-del" class="btn danger small">Kijelölt rész törlése</button>
           <button id="trackedit-drawnsel-split" class="btn ghost small">Kettévágás itt</button>
-          <button id="trackedit-drawnsel-jelzes" class="btn ghost small">🚧 Jelzéskép erre a szakaszra</button>
+          <button id="trackedit-drawnsel-jelzes" class="btn ghost small"><svg class="ik" aria-hidden="true"><use href="#ik-jelzes"/></svg> Jelzéskép erre a szakaszra</button>
           <button id="trackedit-drawnsel-clear" class="btn ghost tiny">Mégse</button>
         </div>
       </div>
@@ -2316,16 +2596,16 @@ button, input, select, textarea { font: inherit; color: inherit; }
         <label class="slider-row"><span>B pont</span><input id="trackedit-to" type="range" min="0" max="0" value="0"></label>
       </div>
       <div class="editor-row" id="trackedit-normalbar" hidden>
-        <button id="trackedit-reject" class="btn ghost small" disabled>⚠️ Elvetett</button>
-        <button id="trackedit-accept" class="btn ghost small" disabled>✓ Érvényes</button>
-        <button id="trackedit-delete" class="btn danger small" disabled>🗑 Törlés</button>
+        <button id="trackedit-reject" class="btn ghost small" disabled><svg class="ik" aria-hidden="true"><use href="#ik-allapot"/></svg> Elvetett</button>
+        <button id="trackedit-accept" class="btn ghost small" disabled><svg class="ik" aria-hidden="true"><use href="#ik-kesz"/></svg> Érvényes</button>
+        <button id="trackedit-delete" class="btn danger small" disabled><svg class="ik" aria-hidden="true"><use href="#ik-kuka"/></svg> Törlés</button>
         <button id="trackedit-clear-sel" class="btn ghost tiny" disabled>Kijelölés vége</button>
       </div>
       <button id="trackedit-jelzes-szakasz" class="btn ghost small block" hidden disabled>
-        🚧 Jelzéskép erre a szakaszra
+        <svg class="ik" aria-hidden="true"><use href="#ik-jelzes"/></svg> Jelzéskép erre a szakaszra
       </button>
       <button id="trackedit-turnaround" class="btn ghost small block" hidden disabled>
-        ↩️ Innen fordultunk vissza
+        <svg class="ik" aria-hidden="true"><use href="#ik-vissza"/></svg> Innen fordultunk vissza
       </button>
 
       <div class="legend">
@@ -2339,7 +2619,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
         <div id="trackedit-drawn-list" class="sections"></div>
         <div class="editor-row" id="trackedit-drawn-actions" hidden>
           <button id="trackedit-drawn-rename" class="btn ghost tiny">Átnevezés</button>
-          <button id="trackedit-drawn-illeszt" class="btn ghost tiny">🛣️ Útra illesztés</button>
+          <button id="trackedit-drawn-illeszt" class="btn ghost tiny"><svg class="ik" aria-hidden="true"><use href="#ik-ut"/></svg> Útra illesztés</button>
           <button id="trackedit-drawn-delete" class="btn danger tiny">Szakasz törlése</button>
         </div>
       </div>
@@ -2355,7 +2635,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 <!-- ====================================== akadályok az útvonalon -->
 <div id="akadalyok" class="overlay" hidden>
   <header class="overlay-bar">
-    <button id="akadalyok-close" class="icon-btn" aria-label="Bezárás">✕</button>
+    <button id="akadalyok-close" class="icon-btn" aria-label="Bezárás"><svg class="ik" aria-hidden="true"><use href="#ik-bezar"/></svg></button>
     <h2>Elfér a szerelvény?</h2>
   </header>
   <div id="akadalyok-body" class="viewer-body"></div>
@@ -2365,7 +2645,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 <!-- ============================================== elem részletek -->
 <div id="viewer" class="overlay" hidden>
   <header class="overlay-bar">
-    <button id="viewer-close" class="icon-btn" aria-label="Bezárás">✕</button>
+    <button id="viewer-close" class="icon-btn" aria-label="Bezárás"><svg class="ik" aria-hidden="true"><use href="#ik-bezar"/></svg></button>
     <h2 id="viewer-title">Elem</h2>
     <button id="viewer-delete" class="icon-btn danger" aria-label="Törlés"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5h16"/><path d="M9 6.5V4h6v2.5"/><path d="M6 6.5 7 20a.5.5 0 0 0 .5.5h9a.5.5 0 0 0 .5-.5l1-13.5"/></svg></button>
   </header>
@@ -2379,6 +2659,23 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+
+/**
+ * Vonalas ikon az index.html-ben lévő készletből (`<symbol id="ik-…">`).
+ * Így az emodzsik helyett mindenhol ugyanaz a rajz látszik, és a szöveg
+ * színét veszi fel.
+ * @param {string} nev pl. 'terkep', 'foto', 'ut'
+ */
+function ikon(nev) {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('class', 'ik');
+  svg.setAttribute('aria-hidden', 'true');
+  const use = document.createElementNS(NS, 'use');
+  use.setAttribute('href', '#ik-' + nev);
+  svg.appendChild(use);
+  return svg;
+}
 
 function el(tag, attrs = {}, children = []) {
   const node = document.createElement(tag);
@@ -2411,7 +2708,7 @@ function toast(message, kind = 'info') {
 
 /**
  * Modális űrlap. mezők: {name, label, type, value, placeholder, options, hint, rows}
- * extra: {text, value, danger} — harmadik gomb (pl. törlés) az űrlap alján.
+ * extra: {text, value, danger, ikon} — harmadik gomb (pl. törlés) az űrlap alján.
  * Visszatérés: értékobjektum; null ha megszakították; az `extra.value`
  * sztring, ha a külön műveletet választották.
  */
@@ -2502,8 +2799,7 @@ function modal({
     for (const ex of (Array.isArray(extra) ? extra : [extra]).filter(Boolean)) {
       const more = el('button', {
         type: 'button', class: 'btn ' + (ex.danger === false ? 'ghost' : 'danger') + ' modal-extra',
-        text: ex.text || 'Törlés',
-      });
+      }, ex.ikon ? [ikon(ex.ikon), ' ' + (ex.text || 'Törlés')] : [ex.text || 'Törlés']);
       more.addEventListener('click', () => close(ex.value || 'extra'));
       actions.appendChild(more);
     }
@@ -2523,7 +2819,7 @@ function modal({
       document.removeEventListener('keydown', onKey);
       resolve(value);
     };
-    const onKey = (e) => { if (e.key === 'Escape') close(null); };
+    const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); close(null); } };
 
     cancel.addEventListener('click', () => close(null));
     back.addEventListener('mousedown', (e) => { if (e.target === back) close(null); });
@@ -2573,7 +2869,7 @@ function choose({ title, text, options = [], cancelText = 'Mégse' }) {
       document.removeEventListener('keydown', onKey);
       resolve(value);
     };
-    const onKey = (e) => { if (e.key === 'Escape') close(null); };
+    const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); close(null); } };
 
     for (const o of options) {
       // nagy, ikonos kártya: egy pillantásra látszik, mi mit csinál
@@ -2658,34 +2954,20 @@ function formatTime(t) {
 // nyomtatásban is ugyanaz a baj. Ezek vonalas SVG-k: mindenhol ugyanazok,
 // a szöveg színét veszik fel, és a jelentésükhöz tartozó színt kapják.
 
-/** A rajzok: 24×24-es rácson, csak körvonal. */
-const IKON_RAJZ = {
-  foto: '<path d="M3 8.5h3.2L8 6h8l1.8 2.5H21v10H3z"/><circle cx="12" cy="13" r="3.4"/>',
-  hang: '<rect x="9" y="2.6" width="6" height="11" rx="3"/><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5V21"/>',
-  video: '<rect x="2.6" y="6.5" width="13" height="11" rx="2"/><path d="M15.6 11l5.8-3v8l-5.8-3z"/>',
-  jegyzet: '<path d="M5 3.5h9l5 5V20a.5.5 0 0 1-.5.5h-13A.5.5 0 0 1 5 20z"/>'
-    + '<path d="M14 3.5V9h5"/><path d="M8.5 13h7M8.5 16.5h4.5"/>',
-  allapot: '<path d="M12 3.5 22 20H2z"/><path d="M12 9.5v4.5M12 17h.01"/>',
-  jelzes: '<path d="M3 7.5h18v6H3z"/><path d="M3 7.5v12M21 7.5v12"/><path d="m5.5 13.5 5-6M11 13.5l5-6"/>',
-  mappa: '<path d="M3 6.5h6l2 2.5h10V19a.5.5 0 0 1-.5.5h-15A.5.5 0 0 1 3 19z"/>',
-  hely: '<path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/>',
-  terkep: '<path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20z"/><path d="M9 4v13.5M15 6.5V20"/>',
-  ceruza: '<path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M14.5 6 18 9.5"/>',
-  kereses: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
-  letoltes: '<path d="M12 3.5v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M4 19.5h16"/>',
-  ut: '<path d="M7 3.5 4.5 20.5M17 3.5l2.5 17"/><path d="M12 4v3M12 10.5v3M12 17v3"/>',
-  kuka: '<path d="M4 6.5h16"/><path d="M9 6.5V4h6v2.5"/>'
-    + '<path d="M6 6.5 7 20a.5.5 0 0 0 .5.5h9a.5.5 0 0 0 .5-.5l1-13.5"/>',
-  bezar: '<path d="M5.5 5.5 18.5 18.5M18.5 5.5 5.5 18.5"/>',
+// A rajzok az index.html-ben, egyetlen közös készletben vannak
+// (`<symbol id="ik-…">`). Itt csak a régi neveket feleltetjük meg nekik,
+// hogy mindenhol ugyanaz az ikon látsszon.
+const NEV = {
+  hely: 'pont',
+  ceruza: 'rajz',
 };
+const keszletNev = (nev) => NEV[nev] || nev;
 
 /** Az ikon SVG-je szövegként — az `el(..., { html })` ezt várja. */
 function ikonSvg(nev, meret = 18) {
-  const rajz = IKON_RAJZ[nev];
-  if (!rajz) return '';
-  return `<svg viewBox="0 0 24 24" width="${meret}" height="${meret}" fill="none" `
-    + 'stroke="currentColor" stroke-width="1.8" stroke-linecap="round" '
-    + `stroke-linejoin="round" aria-hidden="true">${rajz}</svg>`;
+  // a méret beépített stílussal, hogy az `.ik` alapértelmezését felülírja
+  return `<svg class="ik" style="width:${meret}px;height:${meret}px" aria-hidden="true">`
+    + `<use href="#ik-${keszletNev(nev)}"/></svg>`;
 }
 
 /**
@@ -11145,7 +11427,7 @@ async function qrKamera() {
       document.removeEventListener('keydown', esc);
       kesz(ertek);
     };
-    const esc = (e) => { if (e.key === 'Escape') vege(null); };
+    const esc = (e) => { if (e.key === 'Escape') { e.preventDefault(); vege(null); } };
     document.addEventListener('keydown', esc);
     reteg.querySelector('.qr-megse').addEventListener('click', () => vege(null));
 
@@ -11832,7 +12114,7 @@ class KozutDocs {
         ]),
         el('div', { class: 'kozut-doc-actions' }, [
           el('button', {
-            class: 'btn primary tiny', type: 'button', text: '📥 Kitöltés',
+            class: 'btn primary tiny', type: 'button', text: 'Kitöltés',
             onclick: () => this.fillOne(d),
           }),
           el('button', {
@@ -11929,7 +12211,7 @@ class KozutDocs {
           const hit = this.netHit(it);
           if (!hit) return null;
           return el('div', { class: 'kozut-hit' }, [
-            el('span', { text: `🛣️ ${hit.utszam}${hit.szelveny ? ' · ' + hit.szelveny : ''} (${hit.distance} m-re)` }),
+            el('span', { text: `${hit.utszam}${hit.szelveny ? ' · ' + hit.szelveny : ''} (${hit.distance} m-re)` }),
             el('button', {
               class: 'btn ghost tiny', type: 'button', text: '⤵ beírom',
               onclick: () => {
@@ -13922,7 +14204,7 @@ class TrackEditor {
     const on = tilesEnabled();
     // a feliratot külön elem tartja, hogy keskeny kijelzőn elrejthető legyen
     b.innerHTML = '';
-    b.append('🗺️', el('span', { class: 'lbl', text: on ? ' Térkép' : ' Vázlat' }));
+    b.append(ikon('terkep'), el('span', { class: 'lbl', text: on ? ' Térkép' : ' Vázlat' }));
     b.classList.toggle('active', on);
     b.title = on ? 'Alaptérkép kikapcsolása' : 'Alaptérkép bekapcsolása';
   }
@@ -13949,7 +14231,7 @@ class TrackEditor {
       bar = el('div', { class: 'editor-row', id: 'trackedit-pickbar' }, [
         el('button', {
           id: 'trackedit-pick-save', class: 'btn primary small', type: 'button',
-          text: '✓ Helyszín mentése',
+          text: 'Helyszín mentése',
           onclick: () => {
             if (!this.picked) { toast('Koppintson a térképen a helyszínre.', 'error'); return; }
             const r = this._resolve;
@@ -13988,7 +14270,7 @@ class TrackEditor {
 
     // a félbehagyott rajz ne vesszen el szó nélkül
     if (this.mode === 'draw' && this.draft && this.draft.pts.length > 1 && mode !== 'draw') {
-      toast('A megkezdett szakasz megmaradt — a ✏️ gombbal folytathatja.');
+      toast('A megkezdett szakasz megmaradt — a Rajzolás gombbal folytathatja.');
     }
     this.mode = mode;
     this.adding = mode === 'add';
@@ -14639,8 +14921,8 @@ class TrackEditor {
       okText: 'Beolvasás',
       // a QR-kódot az app maga olvassa ki: kamerával, képről vagy vágólapról
       extra: [
-        { text: '📷 QR kamerával', value: 'qr-kamera', danger: false },
-        { text: '🖼️ QR képről', value: 'qr', danger: false },
+        { text: 'QR kamerával', value: 'qr-kamera', danger: false, ikon: 'foto' },
+        { text: 'QR képről', value: 'qr', danger: false, ikon: 'terkep' },
       ],
     });
 
@@ -14964,15 +15246,15 @@ class TrackEditor {
     const kezzel = utcasok.find((u) => !u.megrajzolva && !u.tervezett && u.hol && u.hol.lat != null);
     const extra = [];
     if (online && segitene) {
-      extra.push({ text: '🌐 Online kiegészítés be, és újra', value: 'online', danger: false });
+      extra.push({ text: 'Online kiegészítés be, és újra', value: 'online', danger: false, ikon: 'ut' });
     }
     // Az országos adat kilométerenként ad egy pontot, ezért a vonal kanyarban
     // levágja a kanyart. Itt mindjárt felajánljuk a valódi útra illesztést.
     if (this.road.illeszt) {
-      extra.push({ text: '🛣️ Megrajzolom, útra illesztve', value: 'illeszt', danger: false });
+      extra.push({ text: 'Megrajzolom, útra illesztve', value: 'illeszt', danger: false, ikon: 'ut' });
     }
     if (kezzel) {
-      extra.push({ text: '✏️ Megrajzolom kézzel', value: 'kezzel', danger: false });
+      extra.push({ text: 'Megrajzolom kézzel', value: 'kezzel', danger: false, ikon: 'rajz' });
     }
     // hiányos saját állománynál egy koppintással visszaállítható az országos
     if (this.hianyosAdat && this.road.orszagosVissza) {
@@ -15353,12 +15635,14 @@ class TrackEditor {
     // A felirat azt mondja, mi történik koppintásra — a mostani állapotot a
     // gomb kiemelése mutatja. (Korábban „Úthoz illesztés ki” állt rajta, amit
     // parancsnak is lehetett érteni, pedig az állapotot jelentette.)
-    snapBtn.textContent = !snapReady
-      ? '🛣️ Úthoz illesztés beállítása'
-      : !this.roadSnap ? '🛣️ Úthoz illesztés bekapcsolása'
+    const snapSzoveg = !snapReady
+      ? 'Úthoz illesztés beállítása'
+      : !this.roadSnap ? 'Úthoz illesztés bekapcsolása'
         : forras === 'online'
-          ? '🛣️ Úthoz illesztve (online) — kikapcsolás'
-          : '🛣️ Úthoz illesztve (NAP) — kikapcsolás';
+          ? 'Úthoz illesztve (online) — kikapcsolás'
+          : 'Úthoz illesztve (NAP) — kikapcsolás';
+    snapBtn.innerHTML = '';
+    snapBtn.append(ikon('ut'), ' ' + snapSzoveg);
     snapBtn.title = snapReady
       ? (forras === 'online'
         ? 'Online útvonaltervezővel. Útszámot és szelvényt a NAP-adat ad.'
@@ -15378,9 +15662,9 @@ class TrackEditor {
           + (snapReady && !this.roadSnap ? ' Az úthoz illesztés most ki van kapcsolva.' : '')
         : snapReady && this.roadSnap
           ? `${Tap} a szakasz elejére, majd a végére — a vonal magától az utat követi.`
-          : `${Tap} sorban a szakasz pontjaira. Ha az utat kövesse magától: „🛣️ Úthoz illesztés bekapcsolása”.`;
+          : `${Tap} sorban a szakasz pontjaira. Ha az utat kövesse magától: „Úthoz illesztés bekapcsolása”.`;
       badge.hidden = false;
-      badge.innerHTML = `✏️ Útvonal tervezése<span class="sub">${
+      badge.innerHTML = `<svg class="ik"><use href="#ik-rajz"/></svg> Útvonal tervezése<span class="sub">${
         n ? ` · ${n} pont · ${hossz}` : (snapReady && this.roadSnap ? ' · úthoz illesztve' : '')
       }</span>`;
       $('#trackedit-draw-done', this.root).disabled = n < 2;
@@ -15395,7 +15679,7 @@ class TrackEditor {
         + 'fotót, jegyzetet, hangot, jelzésképet — ugyanúgy, mint a terepen. Több pont is '
         + 'felvehető egymás után.';
       badge.hidden = false;
-      badge.innerHTML = '📍 Pont felvétele<span class="sub"> · ' + tap + ' a helyére</span>';
+      badge.innerHTML = '<svg class="ik"><use href="#ik-pont"/></svg> Pont felvétele<span class="sub"> · ' + tap + ' a helyére</span>';
       return;
     }
 
@@ -15414,7 +15698,7 @@ class TrackEditor {
           ? `Most ${tap} a kivenni kívánt rész másik végére.`
           : 'A pirossal jelölt rész kerül ki. A két megmaradó vég összeér.';
         badge.hidden = false;
-        badge.innerHTML = '✂️ Szakasz kijelölése<span class="sub"> · a berajzolt vonalon</span>';
+        badge.innerHTML = '<svg class="ik"><use href="#ik-szakasz"/></svg> Szakasz kijelölése<span class="sub"> · a berajzolt vonalon</span>';
         return;
       }
 
@@ -15430,7 +15714,7 @@ class TrackEditor {
         : `${Tap} a nyomvonalra — vagy a berajzolt vonalra — a kivenni kívánt `
           + 'rész elejénél, majd a végénél.';
       badge.hidden = false;
-      badge.innerHTML = '✂️ Szakasz kijelölése<span class="sub"> · a bejárt nyomvonalon</span>';
+      badge.innerHTML = '<svg class="ik"><use href="#ik-szakasz"/></svg> Szakasz kijelölése<span class="sub"> · a bejárt nyomvonalon</span>';
 
       if (!hasSel) return;
       const pts = this.selectedPoints();
@@ -15456,7 +15740,7 @@ class TrackEditor {
         : `${Tap} magára az útvonalra ott, ahol a jelzéskép hatálya kezdődik, `
           + 'majd ott, ahol véget ér. A sáv a megrajzolt útvonalat fogja követni.';
       badge.hidden = false;
-      badge.innerHTML = '🚧 Jelzéskép<span class="sub">'
+      badge.innerHTML = '<svg class="ik"><use href="#ik-jelzes"/></svg> Jelzéskép<span class="sub">'
         + (this.jelzesA ? ' · most a vége' : ' · a szakasz eleje') + '</span>';
       return;
     }
@@ -16795,7 +17079,7 @@ async function akadalyAdatlap(a, opts = {}) {
 
   const extra = [];
   if (opts.terkep !== false && a.lat != null) {
-    extra.push({ text: '🗺️ Mutatás a térképen', value: 'terkep', danger: false });
+    extra.push({ text: 'Mutatás a térképen', value: 'terkep', danger: false, ikon: 'terkep' });
   }
   if (pipa.ellenorizve) extra.push({ text: 'Pipa visszavonása', value: 'vissza' });
 
@@ -17293,7 +17577,7 @@ function startRecording() {
   if (!state.session.stats?.startedAt) {
     state.session.stats = { ...(state.session.stats || {}), startedAt: Date.now() };
   }
-  $('#rec-toggle').textContent = '■ Rögzítés leállítása';
+  recGombFelirat('leall', 'Rögzítés leállítása');
   $('#rec-toggle').classList.add('active');
   $('#rec-mark').disabled = false;
   $('#dim-screen').hidden = false;
@@ -17309,7 +17593,7 @@ async function stopRecording(silent = false) {
   if (recorder) { recorder.stop(); recorder = null; }
   clearInterval(tickTimer);
   keepAwake(false);
-  $('#rec-toggle').textContent = '● Nyomvonal rögzítése';
+  recGombFelirat('felvetel', 'Nyomvonal rögzítése');
   $('#rec-toggle').classList.remove('active');
   $('#rec-mark').disabled = true;
   $('#dim-screen').hidden = true;
@@ -19733,6 +20017,14 @@ function escortRefresh() {
   if (escort && !$('#escort').hidden) { escort.refresh(); escort.draw(); }
 }
 
+/** A rögzítés gomb felirata — az ikon megmarad mellette. */
+function recGombFelirat(ikonNev, szoveg) {
+  const b = $('#rec-toggle');
+  if (!b) return;
+  b.innerHTML = '';
+  b.append(ikon(ikonNev), ' ' + szoveg);
+}
+
 /* -------------------------------------------------------------- licenc */
 
 /**
@@ -19843,11 +20135,13 @@ function renderBackupStatus() {
   if (!box || !s) return;
   const stale = backupStale(s);
   box.classList.toggle('warn', stale);
-  box.textContent = s.lastBackupAt
+  const [ikonNev, szoveg] = s.lastBackupAt
     ? (stale
-      ? `⚠️ Változott a legutóbbi mentés óta (${formatDateTime(s.lastBackupAt)}) — mentés kiírása`
-      : `✓ Biztonsági mentés: ${formatDateTime(s.lastBackupAt)}`)
-    : '⚠️ Még nincs biztonsági mentés — a böngészőadatok törlése mindent visz. Mentés kiírása';
+      ? ['allapot', `Változott a legutóbbi mentés óta (${formatDateTime(s.lastBackupAt)}) — mentés kiírása`]
+      : ['kesz', `Biztonsági mentés: ${formatDateTime(s.lastBackupAt)}`])
+    : ['allapot', 'Még nincs biztonsági mentés — a böngészőadatok törlése mindent visz. Mentés kiírása'];
+  box.innerHTML = '';
+  box.append(ikon(ikonNev), ' ' + szoveg);
 }
 
 /* ------------------------------------------------------- térképnézet */
@@ -20264,7 +20558,11 @@ function visszaGombFigyeles() {
     setTimeout(visszaVedelemFrissit, 0);
   });
 
-  document.addEventListener('keydown', (e) => {
+  // Az ablakra figyelünk, nem a dokumentumra: így minden felület saját
+  // kezelője (a szerkesztő, a párbeszédek, a kamerás olvasó) előbb jut
+  // szóhoz. Ha valamelyikük elhasználta az Esc-et, mi már nem nyúlunk
+  // hozzá — különben a rajzolásból kilépve a szerkesztő is bezárulna.
+  window.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || e.defaultPrevented) return;
     if (feluletZaras()) e.preventDefault();
   });

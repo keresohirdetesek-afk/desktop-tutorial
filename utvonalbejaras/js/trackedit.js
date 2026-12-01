@@ -12,7 +12,7 @@ import {
 } from './geo.js';
 import { onTileLoad, setTilesEnabled, tilesEnabled, cachedTileCount } from './tiles.js';
 import { MapView, clampZoom } from './terkepnezet.js';
-import { $, el, toast, modal } from './ui.js';
+import { $, el, toast, modal, ikon } from './ui.js';
 import { naviterHivatkozas } from './naviter.js';
 import { qrValasztassal, qrKamera, qrVagolaprol } from './qr.js';
 
@@ -249,7 +249,7 @@ export class TrackEditor {
     const on = tilesEnabled();
     // a feliratot külön elem tartja, hogy keskeny kijelzőn elrejthető legyen
     b.innerHTML = '';
-    b.append('🗺️', el('span', { class: 'lbl', text: on ? ' Térkép' : ' Vázlat' }));
+    b.append(ikon('terkep'), el('span', { class: 'lbl', text: on ? ' Térkép' : ' Vázlat' }));
     b.classList.toggle('active', on);
     b.title = on ? 'Alaptérkép kikapcsolása' : 'Alaptérkép bekapcsolása';
   }
@@ -276,7 +276,7 @@ export class TrackEditor {
       bar = el('div', { class: 'editor-row', id: 'trackedit-pickbar' }, [
         el('button', {
           id: 'trackedit-pick-save', class: 'btn primary small', type: 'button',
-          text: '✓ Helyszín mentése',
+          text: 'Helyszín mentése',
           onclick: () => {
             if (!this.picked) { toast('Koppintson a térképen a helyszínre.', 'error'); return; }
             const r = this._resolve;
@@ -315,7 +315,7 @@ export class TrackEditor {
 
     // a félbehagyott rajz ne vesszen el szó nélkül
     if (this.mode === 'draw' && this.draft && this.draft.pts.length > 1 && mode !== 'draw') {
-      toast('A megkezdett szakasz megmaradt — a ✏️ gombbal folytathatja.');
+      toast('A megkezdett szakasz megmaradt — a Rajzolás gombbal folytathatja.');
     }
     this.mode = mode;
     this.adding = mode === 'add';
@@ -966,8 +966,8 @@ export class TrackEditor {
       okText: 'Beolvasás',
       // a QR-kódot az app maga olvassa ki: kamerával, képről vagy vágólapról
       extra: [
-        { text: '📷 QR kamerával', value: 'qr-kamera', danger: false },
-        { text: '🖼️ QR képről', value: 'qr', danger: false },
+        { text: 'QR kamerával', value: 'qr-kamera', danger: false, ikon: 'foto' },
+        { text: 'QR képről', value: 'qr', danger: false, ikon: 'terkep' },
       ],
     });
 
@@ -1291,15 +1291,15 @@ export class TrackEditor {
     const kezzel = utcasok.find((u) => !u.megrajzolva && !u.tervezett && u.hol && u.hol.lat != null);
     const extra = [];
     if (online && segitene) {
-      extra.push({ text: '🌐 Online kiegészítés be, és újra', value: 'online', danger: false });
+      extra.push({ text: 'Online kiegészítés be, és újra', value: 'online', danger: false, ikon: 'ut' });
     }
     // Az országos adat kilométerenként ad egy pontot, ezért a vonal kanyarban
     // levágja a kanyart. Itt mindjárt felajánljuk a valódi útra illesztést.
     if (this.road.illeszt) {
-      extra.push({ text: '🛣️ Megrajzolom, útra illesztve', value: 'illeszt', danger: false });
+      extra.push({ text: 'Megrajzolom, útra illesztve', value: 'illeszt', danger: false, ikon: 'ut' });
     }
     if (kezzel) {
-      extra.push({ text: '✏️ Megrajzolom kézzel', value: 'kezzel', danger: false });
+      extra.push({ text: 'Megrajzolom kézzel', value: 'kezzel', danger: false, ikon: 'rajz' });
     }
     // hiányos saját állománynál egy koppintással visszaállítható az országos
     if (this.hianyosAdat && this.road.orszagosVissza) {
@@ -1680,12 +1680,14 @@ export class TrackEditor {
     // A felirat azt mondja, mi történik koppintásra — a mostani állapotot a
     // gomb kiemelése mutatja. (Korábban „Úthoz illesztés ki” állt rajta, amit
     // parancsnak is lehetett érteni, pedig az állapotot jelentette.)
-    snapBtn.textContent = !snapReady
-      ? '🛣️ Úthoz illesztés beállítása'
-      : !this.roadSnap ? '🛣️ Úthoz illesztés bekapcsolása'
+    const snapSzoveg = !snapReady
+      ? 'Úthoz illesztés beállítása'
+      : !this.roadSnap ? 'Úthoz illesztés bekapcsolása'
         : forras === 'online'
-          ? '🛣️ Úthoz illesztve (online) — kikapcsolás'
-          : '🛣️ Úthoz illesztve (NAP) — kikapcsolás';
+          ? 'Úthoz illesztve (online) — kikapcsolás'
+          : 'Úthoz illesztve (NAP) — kikapcsolás';
+    snapBtn.innerHTML = '';
+    snapBtn.append(ikon('ut'), ' ' + snapSzoveg);
     snapBtn.title = snapReady
       ? (forras === 'online'
         ? 'Online útvonaltervezővel. Útszámot és szelvényt a NAP-adat ad.'
@@ -1705,9 +1707,9 @@ export class TrackEditor {
           + (snapReady && !this.roadSnap ? ' Az úthoz illesztés most ki van kapcsolva.' : '')
         : snapReady && this.roadSnap
           ? `${Tap} a szakasz elejére, majd a végére — a vonal magától az utat követi.`
-          : `${Tap} sorban a szakasz pontjaira. Ha az utat kövesse magától: „🛣️ Úthoz illesztés bekapcsolása”.`;
+          : `${Tap} sorban a szakasz pontjaira. Ha az utat kövesse magától: „Úthoz illesztés bekapcsolása”.`;
       badge.hidden = false;
-      badge.innerHTML = `✏️ Útvonal tervezése<span class="sub">${
+      badge.innerHTML = `<svg class="ik"><use href="#ik-rajz"/></svg> Útvonal tervezése<span class="sub">${
         n ? ` · ${n} pont · ${hossz}` : (snapReady && this.roadSnap ? ' · úthoz illesztve' : '')
       }</span>`;
       $('#trackedit-draw-done', this.root).disabled = n < 2;
@@ -1722,7 +1724,7 @@ export class TrackEditor {
         + 'fotót, jegyzetet, hangot, jelzésképet — ugyanúgy, mint a terepen. Több pont is '
         + 'felvehető egymás után.';
       badge.hidden = false;
-      badge.innerHTML = '📍 Pont felvétele<span class="sub"> · ' + tap + ' a helyére</span>';
+      badge.innerHTML = '<svg class="ik"><use href="#ik-pont"/></svg> Pont felvétele<span class="sub"> · ' + tap + ' a helyére</span>';
       return;
     }
 
@@ -1741,7 +1743,7 @@ export class TrackEditor {
           ? `Most ${tap} a kivenni kívánt rész másik végére.`
           : 'A pirossal jelölt rész kerül ki. A két megmaradó vég összeér.';
         badge.hidden = false;
-        badge.innerHTML = '✂️ Szakasz kijelölése<span class="sub"> · a berajzolt vonalon</span>';
+        badge.innerHTML = '<svg class="ik"><use href="#ik-szakasz"/></svg> Szakasz kijelölése<span class="sub"> · a berajzolt vonalon</span>';
         return;
       }
 
@@ -1757,7 +1759,7 @@ export class TrackEditor {
         : `${Tap} a nyomvonalra — vagy a berajzolt vonalra — a kivenni kívánt `
           + 'rész elejénél, majd a végénél.';
       badge.hidden = false;
-      badge.innerHTML = '✂️ Szakasz kijelölése<span class="sub"> · a bejárt nyomvonalon</span>';
+      badge.innerHTML = '<svg class="ik"><use href="#ik-szakasz"/></svg> Szakasz kijelölése<span class="sub"> · a bejárt nyomvonalon</span>';
 
       if (!hasSel) return;
       const pts = this.selectedPoints();
@@ -1783,7 +1785,7 @@ export class TrackEditor {
         : `${Tap} magára az útvonalra ott, ahol a jelzéskép hatálya kezdődik, `
           + 'majd ott, ahol véget ér. A sáv a megrajzolt útvonalat fogja követni.';
       badge.hidden = false;
-      badge.innerHTML = '🚧 Jelzéskép<span class="sub">'
+      badge.innerHTML = '<svg class="ik"><use href="#ik-jelzes"/></svg> Jelzéskép<span class="sub">'
         + (this.jelzesA ? ' · most a vége' : ' · a szakasz eleje') + '</span>';
       return;
     }

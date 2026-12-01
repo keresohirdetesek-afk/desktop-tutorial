@@ -36,6 +36,32 @@ const nyitva = (id) => p.$eval('#' + id, (n) => !n.hidden).catch(() => false);
   ok(!(await nyitva('trackedit')), 'az Esc nem zárta be a szerkesztőt');
 }
 
+/* ---- 1b. rajzolás közben az Esc csak a módból lép ki, nem zár be */
+{
+  await p.click('#edit-track');
+  await p.waitForSelector('#trackedit:not([hidden])');
+  await p.waitForTimeout(600);
+  await p.click('#trackedit-modes .mode[data-mode="draw"]');
+  await p.waitForTimeout(400);
+  await p.keyboard.press('Escape');
+  await p.waitForTimeout(500);
+  ok(await nyitva('trackedit'), 'az Esc a rajzolásból kilépve a szerkesztőt is bezárta');
+  const mod = await p.$eval('#trackedit-modes .mode.on', (n) => n.dataset.mode).catch(() => '-');
+  ok(mod === 'view', 'az Esc nem a nézegetésre váltott: ' + mod);
+  // a módsáv minden gombja elérhető marad
+  for (const m of ['kozut', 'add', 'select', 'jelzes']) {
+    const lat = await p.$eval(`#trackedit-modes .mode[data-mode="${m}"]`, (n) => {
+      const r = n.getBoundingClientRect();
+      return r.width > 30 && r.height > 30
+        && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('.mode') === n;
+    }).catch(() => false);
+    ok(lat, `a(z) „${m}” mód nem érhető el koppintással`);
+  }
+  await p.keyboard.press('Escape');
+  await p.waitForTimeout(500);
+  ok(!(await nyitva('trackedit')), 'a második Esc nem zárta be a szerkesztőt');
+}
+
 /* -------------------------- 2. Esc zárja az „Elfér a szerelvény?” lapot */
 {
   await p.click('#check-clearance');

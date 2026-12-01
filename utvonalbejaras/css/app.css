@@ -2,23 +2,35 @@
 
 :root {
   /* utvonalbejaras.hu arculat — aszfalt, biztonsági narancs, piros, kék */
-  --bg: #111827;
-  --surface: #1f2937;
-  --surface-2: #273243;
-  --border: #374151;
-  --text: #f3f4f6;
-  --muted: #9ca3af;
-  --accent: #f59e0b;
-  --accent-ink: #111827;
+  --bg: #121926;
+  --surface: #1b2433;
+  --surface-2: #232e40;
+  --border: #2d3850;
+  --text: #e9edf4;
+  --muted: #98a3b5;
+  --accent: #f0a93c;
+  --accent-ink: #1d1304;
   /* narancs szövegként: sötét alapon világosabb árnyalat olvasható jól */
-  --accent-text: #fbbf24;
-  --danger: #ef4444;
-  --ok: #22c55e;
-  --warn: #facc15;
-  --info: #3b82f6;
-  --map-bg: #0d1420;
+  --accent-text: #f4c171;
+  --danger: #ea7472;
+  --ok: #58c38c;
+  --warn: #e5c45f;
+  --info: #6e9df0;
+  --map-bg: #0f1724;
   --radius: 14px;
   --safe-b: env(safe-area-inset-bottom, 0px);
+}
+
+/* Halvány árnyalatok: a nagy felületeket ezek festik, nem a telt szín.
+   Minden témában a saját alapszínből számolódnak, így magától helyes. */
+:root, :root[data-theme="light"], :root[data-theme="dark"] {
+  --accent-soft: color-mix(in srgb, var(--accent) 13%, var(--surface));
+  --accent-line: color-mix(in srgb, var(--accent) 34%, transparent);
+  --ok-soft: color-mix(in srgb, var(--ok) 12%, var(--surface));
+  --info-soft: color-mix(in srgb, var(--info) 11%, var(--surface));
+  --danger-soft: color-mix(in srgb, var(--danger) 11%, var(--surface));
+  --arnyek: 0 1px 2px rgba(16, 24, 40, .04), 0 4px 14px rgba(16, 24, 40, .05);
+  --arnyek-emelt: 0 2px 6px rgba(16, 24, 40, .07), 0 10px 26px rgba(16, 24, 40, .08);
 }
 
 /* Világos téma: az operációs rendszer beállítása szerint, illetve ha a
@@ -26,40 +38,40 @@
    választás mindkét irányban erősebb az operációs rendszerénél. */
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) {
-    --bg: #f3f4f6;
+    --bg: #f6f7fa;
     --surface: #ffffff;
-    --surface-2: #e8ebf0;
-    --border: #d1d5db;
-    --text: #111827;
-    --muted: #4b5563;
-    --accent: #f59e0b;
-    --accent-ink: #111827;
+    --surface-2: #eef1f7;
+    --border: #e2e6ef;
+    --text: #1a2232;
+    --muted: #6b7484;
+    --accent: #f0a93c;
+    --accent-ink: #3d2706;
     /* világos alapon a narancs szöveg olvashatatlan: sötétebb borostyán */
-    --accent-text: #a1590a;
-    --danger: #dc2626;
-    --ok: #15803d;
-    --warn: #a1590a;
-    --info: #2563eb;
-    --map-bg: #e6eaf0;
+    --accent-text: #9a5c0c;
+    --danger: #d9534f;
+    --ok: #3f9d6a;
+    --warn: #a8720f;
+    --info: #4376cf;
+    --map-bg: #e9edf4;
   }
 }
 
 :root[data-theme="light"] {
-  --bg: #f3f4f6;
+  --bg: #f6f7fa;
   --surface: #ffffff;
-  --surface-2: #e8ebf0;
-  --border: #d1d5db;
-  --text: #111827;
-  --muted: #4b5563;
-  --accent: #f59e0b;
-  --accent-ink: #111827;
+  --surface-2: #eef1f7;
+  --border: #e2e6ef;
+  --text: #1a2232;
+  --muted: #6b7484;
+  --accent: #f0a93c;
+  --accent-ink: #3d2706;
   /* világos alapon a narancs szöveg olvashatatlan: sötétebb borostyán */
-  --accent-text: #a1590a;
-  --danger: #dc2626;
-  --ok: #15803d;
-  --warn: #a1590a;
-  --info: #2563eb;
-  --map-bg: #e6eaf0;
+  --accent-text: #9a5c0c;
+  --danger: #d9534f;
+  --ok: #3f9d6a;
+  --warn: #a8720f;
+  --info: #4376cf;
+  --map-bg: #e9edf4;
 }
 
 * { box-sizing: border-box; }
@@ -1703,3 +1715,227 @@ button, input, select, textarea { font: inherit; color: inherit; }
   cursor: pointer;
 }
 .section-torles:hover { background: color-mix(in srgb, var(--danger) 12%, transparent); }
+
+/* =====================================================================
+   Vonalas ikonkészlet
+   Az emodzsik helyett egységes, vékony vonalas ikonok. Minden készüléken
+   ugyanúgy néznek ki, és a szöveg színét veszik fel.
+   ===================================================================== */
+
+.ikon-keszlet { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+.ik {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  display: block;
+  color: inherit;
+}
+.btn .ik { width: 17px; height: 17px; }
+.btn.small .ik { width: 16px; height: 16px; }
+.btn.tiny .ik { width: 15px; height: 15px; }
+.icon-btn .ik { width: 20px; height: 20px; }
+.map-zoom-btn .ik { width: 19px; height: 19px; }
+.mode .ik { width: 21px; height: 21px; }
+
+/* az ikonos gombokban a szöveg és az ikon egy sorban, középen */
+.icon-btn { display: inline-flex; align-items: center; justify-content: center; }
+
+/* =====================================================================
+   Halványabb, modern felületek
+   ===================================================================== */
+
+.card, .item, .kozut-row, .home-verzio, .modal {
+  box-shadow: var(--arnyek);
+}
+
+.btn.primary {
+  /* a telt narancs helyett halvány alap, határozott kerettel: nyugodtabb,
+     de ugyanúgy ez a legerősebb gomb a képernyőn */
+  background: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 70%, #000 0%);
+  color: var(--accent-ink);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+.btn.ghost {
+  background: var(--surface);
+  border-color: var(--border);
+}
+.btn.ghost:active { background: var(--surface-2); }
+
+/* =====================================================================
+   Szerkesztő: módválasztó
+   ===================================================================== */
+
+.modebar {
+  background: var(--surface);
+  border-color: var(--border);
+  gap: 2px;
+  padding: 5px;
+  box-shadow: var(--arnyek);
+}
+.mode {
+  gap: 5px;
+  min-height: 60px;
+  padding: 8px 2px;
+  border-radius: 11px;
+  transition: background .13s, color .13s;
+}
+.mode-label { font-size: 11px; font-weight: 550; }
+.mode.on {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  box-shadow: inset 0 0 0 1.5px var(--accent-line);
+  font-weight: 680;
+}
+.mode.on .mode-label { color: var(--accent-text); }
+.mode:not(.on):active { background: var(--surface-2); }
+
+/* =====================================================================
+   Kiemelt főgomb — ez viszi a szerkesztőbe
+   ===================================================================== */
+
+.fo-gomb {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  padding: 13px 14px;
+  border-radius: var(--radius);
+  border: 1px solid var(--accent-line);
+  background: linear-gradient(180deg,
+    var(--accent-soft),
+    color-mix(in srgb, var(--accent) 5%, var(--surface)));
+  color: var(--text);
+  cursor: pointer;
+  box-shadow: var(--arnyek);
+  -webkit-tap-highlight-color: transparent;
+}
+.fo-gomb:active { transform: translateY(1px); }
+.fo-gomb-ikon {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  background: var(--surface);
+  border: 1px solid var(--accent-line);
+  color: var(--accent-text);
+}
+.fo-gomb-ikon .ik { width: 21px; height: 21px; }
+.fo-gomb-szoveg { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.fo-gomb-cim { font-size: 15.5px; font-weight: 680; letter-spacing: -.01em; }
+.fo-gomb-alcim { font-size: 12.5px; line-height: 1.35; color: var(--muted); }
+.fo-gomb-nyil { flex: none; font-size: 21px; color: var(--muted); }
+
+/* =====================================================================
+   Értesítés: teljes képernyős felület fölött felülre kerül, hogy ne
+   takarja el a lenti módválasztót
+   ===================================================================== */
+
+body.modal-open #toast {
+  bottom: auto;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  transform: translate(-50%, -16px);
+}
+body.modal-open #toast.show { transform: translate(-50%, 0); }
+
+/* =====================================================================
+   Érintőfelületek telefonon
+   ===================================================================== */
+
+@media (pointer: coarse) {
+  .btn.tiny { min-height: 36px; padding: 7px 11px; }
+  .btn.small { min-height: 40px; }
+  .icon-btn { min-width: 42px; min-height: 42px; }
+  .map-zoom-btn { width: 40px; height: 40px; }
+  .mode { min-height: 62px; }
+}
+
+/* az értesítés a felső sáv ALATT jelenjen meg, ne takarja a címet */
+body.modal-open #toast {
+  top: calc(58px + env(safe-area-inset-top, 0px));
+}
+
+/* =====================================================================
+   Kezdőlap: halványabb, nyugodtabb felületek
+   ===================================================================== */
+
+/* A telepítési ajánlat eddig egy nagy, telt narancs blokk volt szaggatott
+   kerettel. Most halvány alap, vékony folytonos keret, visszafogott gomb. */
+.install-card {
+  border: 1px solid var(--accent-line);
+  background: var(--accent-soft);
+  box-shadow: var(--arnyek);
+}
+.install-card .install-icon {
+  background: var(--surface);
+  border-color: var(--accent-line);
+}
+.install-card .btn.primary {
+  background: var(--surface);
+  color: var(--accent-text);
+  border-color: var(--accent-line);
+  box-shadow: none;
+  font-weight: 650;
+}
+.install-card .btn.primary:active { background: var(--accent-soft); }
+
+/* A fejléc-kártya telefonon kényelmetlenül tördelt: a szlogen három sorba
+   tört, a leírás pedig elvágódott. Telefonon egymás alá rendezzük. */
+.home-hely {
+  box-shadow: var(--arnyek);
+  border-color: var(--border);
+}
+.home-hely-szelv { font-size: 15.5px; line-height: 1.3; }
+.home-hely-meta { white-space: normal; font-size: 12px; line-height: 1.35; }
+
+@media (max-width: 560px) {
+  .home-hely { flex-wrap: wrap; row-gap: 8px; }
+  .home-hely-kozep { flex-basis: 100%; order: 2; }
+  .home-hely-ut { order: 1; }
+  .home-hely-ind { order: 1; margin-left: auto; }
+}
+
+/* A választókártyák: halvány színezés, finom keret, nyugodt árnyék */
+.mode-card {
+  box-shadow: var(--arnyek);
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--tint) 7%, var(--surface)),
+    var(--surface));
+  border-color: color-mix(in srgb, var(--tint) 22%, var(--border));
+}
+.mode-card:hover {
+  border-color: color-mix(in srgb, var(--tint) 45%, var(--border));
+  box-shadow: var(--arnyek-emelt);
+}
+.mode-card .mode-icon {
+  background: color-mix(in srgb, var(--tint) 11%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--tint) 24%, transparent);
+}
+.mode-tag {
+  background: color-mix(in srgb, var(--tint) 10%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--tint) 20%, transparent);
+}
+
+/* a térképjelvényben és a listákban soron belül álljon az ikon */
+.map-badge .ik, .kozut-hit .ik {
+  display: inline-block;
+  vertical-align: -3px;
+  width: 16px;
+  height: 16px;
+}
+.btn.rec .ik { width: 16px; height: 16px; }
+
+/* Az élő kísérés a szállítás napjának gombja: fontos, de ne versenyezzen
+   a kiemelt szerkesztéssel — halvány zöld, mint a „Bejárás indítása”. */
+#start-escort {
+  background: var(--ok-soft);
+  border-color: color-mix(in srgb, var(--ok) 32%, transparent);
+  color: var(--text);
+  box-shadow: var(--arnyek);
+  font-weight: 650;
+}
+#start-escort:active { background: color-mix(in srgb, var(--ok) 18%, var(--surface)); }

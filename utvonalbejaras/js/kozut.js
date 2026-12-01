@@ -454,7 +454,7 @@ export class KozutDocs {
         ]),
         el('div', { class: 'kozut-doc-actions' }, [
           el('button', {
-            class: 'btn primary tiny', type: 'button', text: '📥 Kitöltés',
+            class: 'btn primary tiny', type: 'button', text: 'Kitöltés',
             onclick: () => this.fillOne(d),
           }),
           el('button', {
@@ -551,7 +551,7 @@ export class KozutDocs {
           const hit = this.netHit(it);
           if (!hit) return null;
           return el('div', { class: 'kozut-hit' }, [
-            el('span', { text: `🛣️ ${hit.utszam}${hit.szelveny ? ' · ' + hit.szelveny : ''} (${hit.distance} m-re)` }),
+            el('span', { text: `${hit.utszam}${hit.szelveny ? ' · ' + hit.szelveny : ''} (${hit.distance} m-re)` }),
             el('button', {
               class: 'btn ghost tiny', type: 'button', text: '⤵ beírom',
               onclick: () => {

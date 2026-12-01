@@ -43,7 +43,7 @@ import {
   licence, licencingConfigured, saveLicence, clearLicence, canCreateSession, reportLicence,
   documentAccess, useCredit, creditInfo,
 } from './licenc.js';
-import { $, $$, el, toast, modal, choose, download, formatDateTime, formatTime } from './ui.js';
+import { $, $$, el, toast, modal, choose, download, formatDateTime, formatTime, ikon } from './ui.js';
 
 const state = {
   screen: 'list',
@@ -1291,7 +1291,7 @@ async function akadalyAdatlap(a, opts = {}) {
 
   const extra = [];
   if (opts.terkep !== false && a.lat != null) {
-    extra.push({ text: '🗺️ Mutatás a térképen', value: 'terkep', danger: false });
+    extra.push({ text: 'Mutatás a térképen', value: 'terkep', danger: false, ikon: 'terkep' });
   }
   if (pipa.ellenorizve) extra.push({ text: 'Pipa visszavonása', value: 'vissza' });
 
@@ -1789,7 +1789,7 @@ function startRecording() {
   if (!state.session.stats?.startedAt) {
     state.session.stats = { ...(state.session.stats || {}), startedAt: Date.now() };
   }
-  $('#rec-toggle').textContent = '■ Rögzítés leállítása';
+  recGombFelirat('leall', 'Rögzítés leállítása');
   $('#rec-toggle').classList.add('active');
   $('#rec-mark').disabled = false;
   $('#dim-screen').hidden = false;
@@ -1805,7 +1805,7 @@ async function stopRecording(silent = false) {
   if (recorder) { recorder.stop(); recorder = null; }
   clearInterval(tickTimer);
   keepAwake(false);
-  $('#rec-toggle').textContent = '● Nyomvonal rögzítése';
+  recGombFelirat('felvetel', 'Nyomvonal rögzítése');
   $('#rec-toggle').classList.remove('active');
   $('#rec-mark').disabled = true;
   $('#dim-screen').hidden = true;
@@ -4229,6 +4229,14 @@ function escortRefresh() {
   if (escort && !$('#escort').hidden) { escort.refresh(); escort.draw(); }
 }
 
+/** A rögzítés gomb felirata — az ikon megmarad mellette. */
+function recGombFelirat(ikonNev, szoveg) {
+  const b = $('#rec-toggle');
+  if (!b) return;
+  b.innerHTML = '';
+  b.append(ikon(ikonNev), ' ' + szoveg);
+}
+
 /* -------------------------------------------------------------- licenc */
 
 /**
@@ -4339,11 +4347,13 @@ function renderBackupStatus() {
   if (!box || !s) return;
   const stale = backupStale(s);
   box.classList.toggle('warn', stale);
-  box.textContent = s.lastBackupAt
+  const [ikonNev, szoveg] = s.lastBackupAt
     ? (stale
-      ? `⚠️ Változott a legutóbbi mentés óta (${formatDateTime(s.lastBackupAt)}) — mentés kiírása`
-      : `✓ Biztonsági mentés: ${formatDateTime(s.lastBackupAt)}`)
-    : '⚠️ Még nincs biztonsági mentés — a böngészőadatok törlése mindent visz. Mentés kiírása';
+      ? ['allapot', `Változott a legutóbbi mentés óta (${formatDateTime(s.lastBackupAt)}) — mentés kiírása`]
+      : ['kesz', `Biztonsági mentés: ${formatDateTime(s.lastBackupAt)}`])
+    : ['allapot', 'Még nincs biztonsági mentés — a böngészőadatok törlése mindent visz. Mentés kiírása'];
+  box.innerHTML = '';
+  box.append(ikon(ikonNev), ' ' + szoveg);
 }
 
 /* ------------------------------------------------------- térképnézet */
@@ -4760,7 +4770,11 @@ function visszaGombFigyeles() {
     setTimeout(visszaVedelemFrissit, 0);
   });
 
-  document.addEventListener('keydown', (e) => {
+  // Az ablakra figyelünk, nem a dokumentumra: így minden felület saját
+  // kezelője (a szerkesztő, a párbeszédek, a kamerás olvasó) előbb jut
+  // szóhoz. Ha valamelyikük elhasználta az Esc-et, mi már nem nyúlunk
+  // hozzá — különben a rajzolásból kilépve a szerkesztő is bezárulna.
+  window.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || e.defaultPrevented) return;
     if (feluletZaras()) e.preventDefault();
   });

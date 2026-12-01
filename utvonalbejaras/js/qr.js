@@ -197,7 +197,7 @@ export async function qrKamera() {
       document.removeEventListener('keydown', esc);
       kesz(ertek);
     };
-    const esc = (e) => { if (e.key === 'Escape') vege(null); };
+    const esc = (e) => { if (e.key === 'Escape') { e.preventDefault(); vege(null); } };
     document.addEventListener('keydown', esc);
     reteg.querySelector('.qr-megse').addEventListener('click', () => vege(null));
 

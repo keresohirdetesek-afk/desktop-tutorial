@@ -3,6 +3,23 @@
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 
+/**
+ * Vonalas ikon az index.html-ben lévő készletből (`<symbol id="ik-…">`).
+ * Így az emodzsik helyett mindenhol ugyanaz a rajz látszik, és a szöveg
+ * színét veszi fel.
+ * @param {string} nev pl. 'terkep', 'foto', 'ut'
+ */
+export function ikon(nev) {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('class', 'ik');
+  svg.setAttribute('aria-hidden', 'true');
+  const use = document.createElementNS(NS, 'use');
+  use.setAttribute('href', '#ik-' + nev);
+  svg.appendChild(use);
+  return svg;
+}
+
 export function el(tag, attrs = {}, children = []) {
   const node = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {
@@ -34,7 +51,7 @@ export function toast(message, kind = 'info') {
 
 /**
  * Modális űrlap. mezők: {name, label, type, value, placeholder, options, hint, rows}
- * extra: {text, value, danger} — harmadik gomb (pl. törlés) az űrlap alján.
+ * extra: {text, value, danger, ikon} — harmadik gomb (pl. törlés) az űrlap alján.
  * Visszatérés: értékobjektum; null ha megszakították; az `extra.value`
  * sztring, ha a külön műveletet választották.
  */
@@ -125,8 +142,7 @@ export function modal({
     for (const ex of (Array.isArray(extra) ? extra : [extra]).filter(Boolean)) {
       const more = el('button', {
         type: 'button', class: 'btn ' + (ex.danger === false ? 'ghost' : 'danger') + ' modal-extra',
-        text: ex.text || 'Törlés',
-      });
+      }, ex.ikon ? [ikon(ex.ikon), ' ' + (ex.text || 'Törlés')] : [ex.text || 'Törlés']);
       more.addEventListener('click', () => close(ex.value || 'extra'));
       actions.appendChild(more);
     }
@@ -146,7 +162,7 @@ export function modal({
       document.removeEventListener('keydown', onKey);
       resolve(value);
     };
-    const onKey = (e) => { if (e.key === 'Escape') close(null); };
+    const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); close(null); } };
 
     cancel.addEventListener('click', () => close(null));
     back.addEventListener('mousedown', (e) => { if (e.target === back) close(null); });
@@ -196,7 +212,7 @@ export function choose({ title, text, options = [], cancelText = 'Mégse' }) {
       document.removeEventListener('keydown', onKey);
       resolve(value);
     };
-    const onKey = (e) => { if (e.key === 'Escape') close(null); };
+    const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); close(null); } };
 
     for (const o of options) {
       // nagy, ikonos kártya: egy pillantásra látszik, mi mit csinál

@@ -97,3 +97,15 @@ ellenőrzi, hogy
 - párbeszéd fölötte: az Esc azé, és az alatta lévő felület nyitva marad,
 - a vissza gomb a felületet zárja, nem hagyja el a lapot,
 - a ✕ után nem marad „holt” lépés a böngésző előzményében.
+
+## smoke-ikonok.mjs — vonalas ikonok és érintőfelületek
+
+Az emodzsik helyett egy közös, vonalas ikonkészlet dolgozik (az index.html
+`<symbol id="ik-…">` elemei). Ez a próba 390 pixel széles telefonon fut, és
+ellenőrzi, hogy
+
+- minden ikonhivatkozás létező rajzra mutat, és az ikonok ki is rajzolódnak,
+- a gombokon nem maradt emodzsi (kezdőlap, bejárás, szerkesztő),
+- a szerkesztő mind a hat módja koppintható, elég nagy, van ikonja, és a
+  felirata elfér telefonon,
+- a kiválasztott mód halványan ki van emelve.
