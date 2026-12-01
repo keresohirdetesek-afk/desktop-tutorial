@@ -2143,21 +2143,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
     <h3 class="section-head">4. Helyszínek (a jegyzékhez és a részletezőhöz)</h3>
     <p class="hint">
       Az útszám, a km szelvény és a település a beépített országos adatból
-      magától kitöltődik. Ha egy ponthoz mégsem jön ki (például nem országos
-      közút, vagy pontatlan volt a GPS), beírhatja kézzel az elem adatlapján,
-      vagy kikeresheti a Magyar Közút
-      <a href="https://utszamkereso.kozut.hu/" target="_blank" rel="noopener">útszámkeresőjével</a>:
+      magától kitöltődik. Ahol az app talál közutat a pont közelében, a sor
+      alatt megjelenik — egy koppintás, és beírja. Ha egy ponthoz mégsem jön
+      ki (például nem országos közút, vagy pontatlan volt a GPS), írja be
+      kézzel ebben a sorban, vagy az elem adatlapján.
     </p>
-    <ol class="hint">
-      <li><b>🔎 Útszám és szelvény keresése</b> — a koordináta a vágólapra kerül,
-        és megnyílik a kereső.</li>
-      <li>A <i>Koordinátakeresőben</i>: <b>Beilleszt</b> → <b>Keres</b>, majd
-        <b>kattintson rá a megjelölt pontra</b> — csak ekkor jön elő jobb oldalt az
-        <i>Útszám</i> és a <i>Szelvény</i>.</li>
-      <li>Jelölje ki és másolja ki azt a panelt, itt pedig nyomja meg a
-        <b>📋 Beillesztés a keresőből</b> gombot — az app kiszedi belőle az
-        útszámot és a szelvényt.</li>
-    </ol>
     <div id="kozut-rows" class="kozut-rows"></div>
   </div>
 
@@ -2615,12 +2605,6 @@ function choose({ title, text, options = [], cancelText = 'Mégse' }) {
   });
 }
 
-async function confirmDialog(text, { title = 'Biztos benne?', okText = 'Igen', danger = true } = {}) {
-  const res = await modal({ title, text, fields: [], okText, cancelText: 'Mégse' });
-  if (res && danger) return true;
-  return res != null;
-}
-
 /**
  * Fájl letöltése.
  *
@@ -2688,14 +2672,10 @@ const IKON_RAJZ = {
   terkep: '<path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20z"/><path d="M9 4v13.5M15 6.5V20"/>',
   ceruza: '<path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M14.5 6 18 9.5"/>',
   kereses: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
-  vagolap: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h3"/>'
-    + '<rect x="9" y="2.2" width="6" height="3.6" rx="1.2"/><path d="M8 11.5h5M8 15h3"/>',
   letoltes: '<path d="M12 3.5v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M4 19.5h16"/>',
   ut: '<path d="M7 3.5 4.5 20.5M17 3.5l2.5 17"/><path d="M12 4v3M12 10.5v3M12 17v3"/>',
   kuka: '<path d="M4 6.5h16"/><path d="M9 6.5V4h6v2.5"/>'
     + '<path d="M6 6.5 7 20a.5.5 0 0 0 .5.5h9a.5.5 0 0 0 .5-.5l1-13.5"/>',
-  teherauto: '<path d="M3 7.5h10v8.5H3z"/><path d="M13 10.5h4l3 3v2.5h-7z"/>'
-    + '<circle cx="7" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/>',
   bezar: '<path d="M5.5 5.5 18.5 18.5M18.5 5.5 5.5 18.5"/>',
 };
 
@@ -2724,8 +2704,6 @@ function ikonEl(nev, szin, meret = 18) {
 function ikonos(nev, szoveg, szin) {
   return [ikonEl(nev, szin), szoveg];
 }
-
-const IKON_NEVEK = Object.keys(IKON_RAJZ);
 
 /* ===== js/db.js ===== */
 const db = (() => {
@@ -2846,13 +2824,6 @@ async function deleteSession(id) {
 
 async function addPoint(point) {
   return tx('points', 'readwrite', (p) => wrap(p.add(point)));
-}
-
-async function addPoints(list) {
-  if (!list.length) return;
-  return tx('points', 'readwrite', (p) => {
-    for (const pt of list) p.add(pt);
-  });
 }
 
 /** Meglévő pontok módosítása (pl. szakasz elvetése). */
@@ -3527,8 +3498,6 @@ function itemSigns(item) {
   return item.signId && signById(item.signId) ? [item.signId] : [];
 }
 
-const isSignItem = (item) => !!item && item.type === 'jelzes';
-
 let sgnClipSeq = 0;
 
 /**
@@ -3584,12 +3553,6 @@ function signImage(id, text) {
   return img;
 }
 
-/** Betöltött-e már (a térkép csak ilyenkor rajzolja ki). */
-const signReady = (id, text) => {
-  const img = signImage(id, text);
-  return img.complete && img.naturalWidth > 0;
-};
-
 /** Minden tábla betöltése — a jegyzőkönyv és a térképfájl ezt bevárja. */
 function preloadSigns(extra = []) {
   const jobs = SIGNS.map((s) => signImage(s.id)).concat(extra.map((e) => signImage(e.id, e.text)));
@@ -3602,20 +3565,6 @@ function preloadSigns(extra = []) {
           setTimeout(res, 1500);
         })
   )));
-}
-
-/** PNG a Word-űrlapokhoz (a .docx nem tud SVG-t megjeleníteni). */
-async function signPng(id, { px = 160, text } = {}) {
-  const img = signImage(id, text);
-  if (!(img.complete && img.naturalWidth > 0)) await preloadSigns(text ? [{ id, text }] : []);
-  const canvas = document.createElement('canvas');
-  canvas.width = px;
-  canvas.height = px;
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = SGN_WHITE;
-  ctx.fillRect(0, 0, px, px);
-  try { ctx.drawImage(img, 0, 0, px, px); } catch (_) { return null; }
-  return new Promise((res) => canvas.toBlob((b) => res(b), 'image/png'));
 }
 
 /** Rajzolás a térkép vásznára, a pont fölé. */
@@ -5480,13 +5429,6 @@ async function startCompass() {
   return true;
 }
 
-function stopCompass() {
-  if (!listening) return;
-  window.removeEventListener('deviceorientationabsolute', onOrientation, true);
-  window.removeEventListener('deviceorientation', onOrientation, true);
-  listening = false;
-}
-
 /** A legutóbbi, még friss iránytű-érték fokban, vagy null. */
 function compassHeading() {
   if (!current) return null;
@@ -7139,10 +7081,6 @@ function fillLabelledCell(doc, label, value, filled = new Set()) {
   return count;
 }
 
-function findParagraph(doc, needle) {
-  return findParagraphs(doc, needle)[0] || null;
-}
-
 /**
  * Minden ilyen bekezdés. A Word a szövegdobozokat két változatban tárolja
  * (mc:Choice és mc:Fallback), ezért ugyanaz a felirat kétszer is szerepelhet
@@ -7381,10 +7319,10 @@ function insertImageAfter(files, after, image, index) {
 /* ===== js/eov.js ===== */
 // GPS-koordináta átszámítása EOV-ba (Egységes Országos Vetület, EPSG:23700).
 //
-// A Magyar Közút útszámkeresője (utszamkereso.kozut.hu) a koordinátakeresőben
-// EOV Y és X értéket vár — abból mondja meg az útszámot és a szelvényt, ami a
-// bejárási dokumentumokhoz kell. A telefon GPS-e viszont WGS84 szerinti
-// szélességet és hosszúságot ad, ezért itt számoljuk át.
+// Két helyen kell: a Közút úthálózati állományai (NAP) EOV-ban adják a
+// vonalakat és a szelvényjeleket, azokat kell GPS-koordinátára hozni; a
+// másik irányba pedig azért, mert a közút felé beadott anyagban az EOV a
+// szokásos hivatkozás, a telefon GPS-e viszont WGS84-et ad.
 //
 // Lépések: WGS84 földrajzi → geocentrikus → HD72 (GRS67) eltolással →
 // földrajzi → ferde tengelyű, szögtartó hengervetület (somerc).
@@ -7665,10 +7603,6 @@ const NAP_FORRAS = {
     { nev: 'Szelvényjelek', url: 'https://napportal.kozut.hu/#/configuration/data-provider/profile/91' },
   ],
 };
-
-/** Egy sorban, sima szövegként — ahova nem fér ki hivatkozás. */
-const napForrasSor = () =>
-  `${NAP_FORRAS.szoveg} (${NAP_FORRAS.licenc}) — ${NAP_FORRAS.portal}`;
 
 /** Mezőnév-tippek szerepenként (ékezet és elválasztók nélkül hasonlítunk). */
 const FIELD_HINTS = {
@@ -8912,9 +8846,6 @@ async function szakaszAdat() {
   return betoltes;
 }
 
-/** Be van-e töltve (szinkron kérdés a megjelenítéshez). */
-const szakaszAdatKesz = () => !!adat;
-
 /** Mikor készült az állomány (a forrásmegjelöléshez). */
 const szakaszAdatKeszult = () => (adat ? adat.keszult : null);
 
@@ -9354,8 +9285,6 @@ function szamKm(v) {
   return isFinite(n) ? n : null;
 }
 
-const OVERPASS_HOST = 'overpass-api.de';
-
 /* ===== js/utcak.js ===== */
 // Utcás átvezetés a Közút szakaszlistájából.
 //
@@ -9377,11 +9306,13 @@ const OVERPASS_HOST = 'overpass-api.de';
 // Több kiszolgáló: a nyilvános Overpass-példányok rendszeresen túlterheltek
 // vagy épp karbantartás alatt állnak. Sorban próbáljuk őket, az első
 // használható válasz nyer. (Saját példány a beállításban megadható.)
+// A kumi.systems példányt a Private.coffee vette át: ugyanaz a kiszolgáló,
+// ezért csak egyszer szerepel. A maps.mail.ru tükröt kivettük: a Firefox
+// nyomkövetés-védelme eleve blokkolja, és nem szeretnénk oda küldeni a
+// bejárás koordinátáit.
 const UTCA_OVERPASS = [
   'https://overpass-api.de/api/interpreter',
-  'https://overpass.kumi.systems/api/interpreter',
   'https://overpass.private.coffee/api/interpreter',
-  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
 ];
 const IDOKORLAT_MS = 12000;      // ennyi után a kiszolgáló úgyis túlterhelt
 const LEPCSO_MS = 2500;          // ennyi várakozás után indul a következő kiszolgáló
@@ -11029,11 +10960,6 @@ function qrDekodol(kep) {
 // (js/qrdekoder.js). Így minden gépen és telefonon működik.
 
 
-/** Van-e QR-olvasás. A saját dekóder miatt mindig van. */
-function qrTamogatott() {
-  return true;
-}
-
 /** Van-e a böngészőnek saját, gyors olvasója. */
 function beepitett() {
   return typeof globalThis.BarcodeDetector === 'function';
@@ -11331,11 +11257,6 @@ function eloRouterek() {
   return routerek().filter(elerheto);
 }
 
-/** Van-e most olyan tervező, amit érdemes megkérdezni. */
-function tervezoElerheto() {
-  return onlineRouting() && eloRouterek().length > 0;
-}
-
 function onlineRouting() {
   try { return localStorage.getItem('onlineUt') === '1'; } catch (_) { return false; }
 }
@@ -11466,8 +11387,6 @@ async function illesztOnline(pts, halad) {
   return { pts: ki, illesztett: sikeres, osszes: adag };
 }
 
-const ROUTER_HOST = 'router.project-osrm.org';
-
 /* ===== js/kozut.js ===== */
 // A Magyar Közút bejárási dokumentumainak kitöltése a bejárás adataiból.
 //
@@ -11503,165 +11422,6 @@ const timeHu = (t) => {
   const p = (n) => String(n).padStart(2, '0');
   return `${dateHu(t)} ${p(d.getHours())}:${p(d.getMinutes())}`;
 };
-
-/**
- * A Magyar Közút útszámkeresője. A GPS-ből az útszám és a km szelvény nem
- * derül ki, de ezen az oldalon a koordináta alapján kikereshető.
- */
-const UTSZAM_KERESO = 'https://utszamkereso.kozut.hu/';
-
-/**
- * Az útszámkereső egyetlen URL-paramétert olvas: a `section`-t, ami egy
- * szelvényt jelöl ki (útszám;pályakód;km;méter — pl. `M35;1;56;534`).
- * Koordinátát linkből nem lehet keresni, azt be kell illeszteni.
- *
- * Ezért: ha az appban már van útszám és szelvény (az úthálózatból, a Közút
- * szolgáltatásából vagy kézzel), akkor rögtön annak a szelvénynek az adatlapját
- * nyitjuk meg — ellenőrzésre ez egy kattintás. Ha nincs, a sima főoldal nyílik,
- * és a koordináta a vágólapra kerül.
- *
- * @param {{utszam?: string, szelveny?: string, km?: string, palyakod?: string}} adat
- */
-function keresoUrl(adat) {
-  const d = adat || {};
-  const utszam = String(d.utszam || '').trim();
-  const szelveny = String(d.szelveny || d.km || '').trim();
-  if (!utszam || !szelveny) return UTSZAM_KERESO;
-
-  // „56 km + 534 m”, „56+534”, „56,534” — mindegyikből km és méter kell
-  const m = /(\d+)\s*(?:km)?\s*[+,]\s*(\d+)/i.exec(szelveny)
-    || /^(\d+)\s*km$/i.exec(szelveny);
-  if (!m) return UTSZAM_KERESO;
-  const km = Number(m[1]);
-  const meter = m[2] == null ? 0 : Number(m[2]);
-  if (!Number.isFinite(km)) return UTSZAM_KERESO;
-
-  // a pályakód szöveges is lehet („1 – osztott, jobb pálya”): a szám kell
-  const pk = /\d+/.exec(String(d.palyakod || ''));
-  const palyakod = pk ? pk[0] : '1';
-
-  // a pontosvesszőket nem kódoljuk: az oldal ebben az alakban olvassa
-  return UTSZAM_KERESO + '?section='
-    + `${encodeURIComponent(utszam)};${palyakod};${km};${meter}`;
-}
-
-/**
- * Az útszámkereső jobb oldali paneljéből kimásolt szöveg feldolgozása.
- * Elég a panelt kijelölni és másolni — ebből kiszedjük, ami kell.
- *
- * A panel egy része „felirat, alatta az érték” alakú (Út megnevezése,
- * Mérnökség, Üzemeltető), más része egy sorban hozza a kettőt (Útszám:,
- * Szelvény:). Mindkettőt kezeljük, és a több soros értéket (üzemeltető) a
- * következő feliratig összefűzzük.
- */
-const KERESO_FELIRATOK = [
-  'Út megnevezése', 'Nemzetközi útszám', 'Mérnökség', 'Üzemeltető', 'GPS',
-  'EOV', 'Út', 'Útszám', 'Szelvény', 'Pályakód', 'Település', 'fok',
-  'Bezár', 'Keresés',
-];
-
-function parseKeresoSzoveg(text) {
-  const nyers = String(text || '');
-  const t = nyers.replace(/\s+/g, ' ');
-  const sorok = nyers.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-  const out = {};
-
-  /** Egy felirat utáni érték: ugyanabban a sorban, vagy az alatta lévőkben. */
-  const ertek = (felirat) => {
-    const re = new RegExp('^' + felirat.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*:?\\s*', 'i');
-    const i = sorok.findIndex((l) => re.test(l));
-    if (i < 0) return '';
-    // a zárójeles magyarázat gyakran a következő sorba törik
-    const folytatas = (tol) => {
-      const extra = [];
-      for (let j = tol; j < sorok.length && sorok[j].startsWith('('); j++) extra.push(sorok[j]);
-      return extra;
-    };
-    const egySorban = sorok[i].replace(re, '').trim();
-    if (egySorban) return [egySorban, ...folytatas(i + 1)].join(' ').trim();
-    const reszek = [];
-    for (let j = i + 1; j < sorok.length; j++) {
-      const sor = sorok[j];
-      if (KERESO_FELIRATOK.some((f) => new RegExp('^' + f, 'i').test(sor))) break;
-      reszek.push(sor);
-      if (reszek.length >= 3) break;
-    }
-    return reszek.join(' ').trim();
-  };
-
-  const ut = /[ÚUÚ]tsz[áa]m\s*:?\s*([A-Za-z0-9][A-Za-z0-9./-]*)/i.exec(t);
-  if (ut) out.utszam = ut[1];
-
-  const sz = /Szelv[ée]ny\s*:?\s*(\d+)\s*km\s*\+\s*(\d+)\s*m/i.exec(t)
-    || /(\d+)\s*km\s*\+\s*(\d+)\s*m/i.exec(t);
-  if (sz) out.szelveny = `${Number(sz[1])} km + ${Number(sz[2])} m`;
-  else {
-    const plus = /\b(\d{1,3})\s*\+\s*(\d{1,3})\b/.exec(t);      // „27+387”
-    if (plus) out.szelveny = `${Number(plus[1])} km + ${Number(plus[2])} m`;
-  }
-
-  // A pályakód magyarázata a következő sorba is törhet:
-  //   „1 – osztott, jobb pálya” + „(szelvény szerinti növekvő irány)”
-  const palya = ertek('Pályakód');
-  if (palya) out.palyakod = palya.replace(/\s+/g, ' ').trim();
-
-  const nev = ertek('Út megnevezése');
-  if (nev) out.utNev = nev;
-  const mern = ertek('Mérnökség');
-  if (mern) out.mernokseg = mern;
-  const uzem = ertek('Üzemeltető');
-  if (uzem) out.uzemelteto = uzem;
-  const nemzetkozi = ertek('Nemzetközi útszám');
-  if (nemzetkozi) out.nemzetkozi = nemzetkozi;
-
-  // koordináták: a panel É.sz./K.h. alakban hozza
-  const lat = /[ÉE]\.?\s*sz\.?\s*:?\s*(-?\d+[.,]\d+)/i.exec(nyers);
-  const lon = /K\.?\s*h\.?\s*:?\s*(-?\d+[.,]\d+)/i.exec(nyers);
-  if (lat && lon) {
-    out.lat = Number(lat[1].replace(',', '.'));
-    out.lon = Number(lon[1].replace(',', '.'));
-  }
-  const ey = /\by\s*:\s*(\d{5,7}[.,]?\d*)/i.exec(nyers);
-  const ex = /\bx\s*:\s*(\d{5,7}[.,]?\d*)/i.exec(nyers);
-  if (ey && ex) {
-    out.eovY = Number(ey[1].replace(',', '.'));
-    out.eovX = Number(ex[1].replace(',', '.'));
-  }
-
-  // A település a sor végéig tart — de ha a panel egy sorba került, a
-  // következő felirat („GPS:”, „EOV:”) előtt el kell vágni, különben az is
-  // belekerülne a névbe.
-  const hely = /Telep[üu]l[ée]s\s*:?\s*([^\n\r·|;]+)/i.exec(nyers);
-  if (hely) {
-    out.telepules = hely[1]
-      .split(/\s+[A-ZÁÉÍÓÖŐÚÜŰ][\wáéíóöőúüű.-]*\s*:/)[0]
-      .replace(/[,;.\s]+$/, '')
-      .trim();
-  }
-  return out;
-}
-
-/** Szöveg a vágólapra — hogy a keresőbe csak be kelljen illeszteni. */
-async function toClipboard(text) {
-  try {
-    if (navigator.clipboard && window.isSecureContext) {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-  } catch (_) { /* jöhet a tartalék */ }
-  try {
-    const ta = document.createElement('textarea');
-    ta.value = text;
-    ta.style.cssText = 'position:fixed;left:-9999px;top:0';
-    document.body.appendChild(ta);
-    ta.select();
-    const ok = document.execCommand('copy');
-    ta.remove();
-    return ok;
-  } catch (_) {
-    return false;
-  }
-}
 
 /** Egy elem leírása a dokumentumokba — minden, amit róla tudunk. */
 function describeForDoc(it) {
@@ -11929,44 +11689,6 @@ class KozutDocs {
     await this.loadNetwork(this.netFile, fields);
   }
 
-  /**
-   * Az útszámkeresőből kimásolt panel feldolgozása egy sorba.
-   * Először a vágólapot nézzük; ha nem megy (a böngésző nem engedi), kérünk
-   * egy beillesztő mezőt.
-   */
-  async pasteFromKereso(it, k) {
-    let text = '';
-    try {
-      if (navigator.clipboard && navigator.clipboard.readText) {
-        text = await navigator.clipboard.readText();
-      }
-    } catch (_) { /* jöhet a kézi beillesztés */ }
-
-    let data = parseKeresoSzoveg(text);
-    if (!data.utszam && !data.szelveny) {
-      const res = await modal({
-        title: 'Beillesztés az útszámkeresőből',
-        text: 'Az útszámkeresőben a találatra kattintva megjelenik a jobb oldali panel '
-          + '(Útszám, Szelvény). Jelölje ki és másolja ki a panel szövegét, majd illessze be ide.',
-        fields: [{ name: 'szoveg', label: 'Kimásolt szöveg', type: 'textarea', value: '' }],
-        okText: 'Feldolgozás',
-      });
-      if (!res) return;
-      data = parseKeresoSzoveg(res.szoveg);
-    }
-
-    if (!data.utszam && !data.szelveny) {
-      toast('Ebből nem tudtam kiolvasni útszámot vagy szelvényt.', 'error');
-      return;
-    }
-    if (data.utszam) k.utszam = data.utszam;
-    if (data.szelveny) k.km = data.szelveny;
-    if (data.telepules && !k.telepules) k.telepules = data.telepules;
-    this.save();
-    this.render();
-    toast(`Beírva: ${[data.utszam, data.szelveny].filter(Boolean).join(' · ')}`);
-  }
-
   /** Egy sor adatai az úthálózatból. */
   netHit(it) {
     if (!this.net || it.lat == null) return null;
@@ -12202,9 +11924,6 @@ class KozutDocs {
           input('utszam', 'Útszám'),
           input('km', 'km szelvény'),
         ]),
-        // a Közút útszámkeresője koordináta alapján megmondja az útszámot és
-        // a szelvényt; a koordinátát a vágólapra tesszük, hogy csak be
-        // kelljen illeszteni
         // amit az úthálózati adat mond erre a pontra
         (() => {
           const hit = this.netHit(it);
@@ -12223,28 +11942,6 @@ class KozutDocs {
           ]);
         })(),
         it.lat != null ? el('div', { class: 'kozut-eov' }, [
-          el('button', {
-            class: 'btn ghost tiny', type: 'button',
-            text: '🔎 Útszám és szelvény keresése',
-            onclick: async (e) => {
-              e.preventDefault();
-              // A Koordinátakereső Y/X mezői a GPS-koordinátát várják
-              // (szélesség, hosszúság) — a „Beilleszt” így olvassa a vágólapot.
-              const gps = `${it.lat.toFixed(6)}, ${it.lon.toFixed(6)}`;
-              const copied = await toClipboard(gps);
-              // ugyanabban a fülben nyílik meg, nem szaporodnak a lapok
-              window.open(keresoUrl(k), 'utszamkereso');
-              toast(copied
-                ? `A koordináta a vágólapon (${gps}). A Koordinátakeresőben: Beilleszt → Keres. `
-                  + 'A jobb oldali panelből írja ide az útszámot és a szelvényt.'
-                : `Koordinátakereső: ${gps}`);
-            },
-          }),
-          el('button', {
-            class: 'btn ghost tiny', type: 'button',
-            text: '📋 Beillesztés a keresőből',
-            onclick: (e) => { e.preventDefault(); this.pasteFromKereso(it, k); },
-          }),
           el('span', { class: 'muted small', text: 'EOV: ' + formatEov(it.lat, it.lon) }),
         ]) : null,
         // egy bejárás rendszerint ugyanazon az úton halad: elég egyszer beírni
@@ -14142,6 +13839,9 @@ class TrackEditor {
     // asztali gépen billentyűkkel is: Esc kilép, Enter kész, Ctrl+Z vissza
     this._onKey = (e) => {
       if (this.root.hidden || this.pick) return;
+      // ha párbeszéd vagy a kamerás QR-olvasó van fölötte, az Esc azé —
+      // különben a párbeszéddel együtt a szerkesztő is bezárulna
+      if (document.querySelector('.modal-backdrop') || document.querySelector('.qr-kamera')) return;
       const t = e.target;
       if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
       if (e.key === 'Escape') {
@@ -19313,10 +19013,11 @@ async function openViewer(id) {
       + (item.road.telepules ? ` · ${item.road.telepules}` : '')
       + (item.road.forras === 'nap'
         ? ` (a NAP országos adatából${item.road.tavolsag != null ? `, az úttól ${item.road.tavolsag} m` : ''})`
-        : item.road.forras === 'kozut'
-        ? ' (a Közút útszámkeresőjéből)'
-        : item.road.forras === 'kereso'
-        ? ' (az útszámkeresőből, kézi átvétellel)'
+        // régebbi bejárásokban ez a két érték fordulhat elő: a korábbi,
+        // kézi útszámkeresős átvétel. Maga a funkció már nincs, de a régi
+        // adat maradjon olvasható
+        : (item.road.forras === 'kozut' || item.road.forras === 'kereso')
+        ? ' (korábbi, kézi átvétel az útszámkeresőből)'
         : item.road.forras === 'kezi'
         ? ' (kézzel megadva)'
         : item.road.forras === 'osm'
@@ -19394,8 +19095,8 @@ async function openViewer(id) {
           el('span', { class: 'meta-val', text: v }),
         ])))
       : null,
-    // A keresős gombok csak akkor kellenek, ha nincs betöltve országos adat —
-    // azokat a `roadHintFeltolt` teszi ide, mert a hálózat állapota aszinkron.
+    // ide a `roadHintFeltolt` tehet még gombot (pl. újraszámolás), mert a
+    // hálózati adat állapota aszinkron
     el('div', { class: 'road-acts', id: 'road-acts' }, [
       el('button', {
         class: 'btn ghost tiny', type: 'button',
@@ -19403,7 +19104,7 @@ async function openViewer(id) {
       }, ikonos('ceruza', 'Beírás kézzel')),
     ]),
     // a súgót az állapot szabja meg: ha van betöltött országos adat, abból
-    // magától kitöltődik — ilyenkor felesleges a kézi keresgélés leírása
+    // magától kitöltődik — ilyenkor nincs is mit mondani
     item.lat != null ? el('div', { class: 'road-hint', id: 'road-hint-box' }) : null,
   ].filter(Boolean));
   body.appendChild(roadBox);
@@ -19640,21 +19341,11 @@ async function editRoad(item) {
 }
 
 /**
- * EOV a vágólapra, és az útszámkereső megnyitása ugyanabban a fülben.
- *
- * Visszatéréskor magunktól megnézzük a vágólapot: ha a keresőből kimásolt
- * találat van rajta, csak rá kell bólintani. Így nem kell külön gombot
- * keresni — és ha a böngésző nem engedi a vágólap olvasását, marad a
- * „Beillesztés a keresőből” gomb.
- */
-let keresoVarakozik = null;
-
-/**
  * Az útszám-doboz súgója. Három eset van, és mindegyikben mást kell mondani:
  *   — van betöltött országos adat, és talált: nincs teendő;
  *   — van adat, de ezen a ponton nem talált: mondjuk meg, és kínáljunk
  *     tágabb keresést;
- *   — nincs adat betöltve: ez a valódi teendő, nem a kereső kézi nyitogatása.
+ *   — nincs adat betöltve: ez a valódi teendő.
  */
 async function roadHintFeltolt(item) {
   const box = $('#road-hint-box');
@@ -19663,27 +19354,15 @@ async function roadHintFeltolt(item) {
   const net = await roadNetwork();
 
   if (!net) {
-    // nincs országos adat: ilyenkor van értelme a Közút keresőjének
-    const acts = $('#road-acts');
-    if (acts) {
-      acts.appendChild(el('button', {
-        class: 'btn ghost tiny', type: 'button',
-        onclick: () => openKeresoFor(item),
-      }, ikonos('kereses', 'Útszámkereső')));
-      acts.appendChild(el('button', {
-        class: 'btn ghost tiny', type: 'button',
-        onclick: () => pasteKeresoInto(item),
-      }, ikonos('vagolap', 'Beillesztés a keresőből')));
-    }
     box.appendChild(el('p', { class: 'road-hint-fo', text:
-      'Az útszám és a km szelvény magától kitöltődik, ha betölti az országos '
-      + 'úthálózati adatot. Egyszer kell megtenni, utána offline is működik.' }));
+      'Az országos szelvényadat még nincs a készüléken. Az alkalmazással együtt '
+      + 'érkezik, de az első letöltéshez hálózat kell — utána offline is megy, '
+      + 'és az útszám meg a km szelvény magától kitöltődik.' }));
     box.appendChild(el('button', {
       class: 'btn primary tiny', type: 'button',
       onclick: () => { closeViewer(); openKozut({ halozat: true }); },
     }, ikonos('mappa', 'Úthálózati adat betöltése')));
-    box.appendChild(el('p', { text: 'Addig beírhatja kézzel, vagy kikeresheti '
-      + 'a Közút útszámkeresőjében.' }));
+    box.appendChild(el('p', { text: 'Addig beírhatja kézzel.' }));
     return;
   }
 
@@ -19732,120 +19411,6 @@ async function ujraSzamol(item, sugar) {
   toast(`Útszám, szelvény: ${roadLabel(item.road)} (az úttól ${hit.distance} m).`);
 }
 
-async function openKeresoFor(item) {
-  // A Koordinátakereső Y/X mezői a GPS-koordinátát várják (szélesség,
-  // hosszúság) — a „Beilleszt” gomb ebben az alakban olvassa a vágólapot.
-  const gps = `${item.lat.toFixed(6)}, ${item.lon.toFixed(6)}`;
-  const copied = await toClipboard(gps);
-  keresoVarakozik = item.id;
-  // Ha már tudjuk az útszámot és a szelvényt, a kereső rögtön annak az
-  // adatlapján nyílik (`?section=`) — nem kell keresni, csak kimásolni.
-  const url = keresoUrl(item.road);
-  window.open(url, 'utszamkereso');
-  if (url !== UTSZAM_KERESO) {
-    toast(`A kereső ennek a szelvénynek az adatlapján nyílik (${roadLabel(item.road)}). `
-      + 'A jobb oldali panelt másolja ki, és ide visszatérve felajánlom az átvételt.');
-    return;
-  }
-  toast(copied
-    ? `A koordináta a vágólapon (${gps}). A Koordinátakeresőben: Beilleszt → Keres. `
-      + 'A találatot másolja ki, és ide visszatérve felajánlom az átvételt.'
-    : `Koordinátakereső: ${gps}`);
-}
-
-/** Visszatértünk a keresőből — van-e a vágólapon használható találat? */
-async function keresoVisszateres() {
-  const id = keresoVarakozik;
-  if (!id || document.hidden) return;
-  const item = state.items.find((i) => i.id === id);
-  if (!item) { keresoVarakozik = null; return; }
-
-  let text = '';
-  try {
-    if (navigator.clipboard && navigator.clipboard.readText) {
-      text = await navigator.clipboard.readText();
-    }
-  } catch (_) { return; }        // nincs engedély: marad a gombos út
-
-  const data = parseKeresoSzoveg(text);
-  if (!data.utszam && !data.szelveny) return;
-  keresoVarakozik = null;
-
-  const cim = [data.utszam, data.szelveny, data.telepules].filter(Boolean).join(' · ');
-  const ok = await modal({
-    title: 'Átvegyem a keresőből?',
-    text: `A vágólapon ez van: ${cim}\n\nRáírjam a bejegyzésre?`,
-    okText: 'Átvétel',
-    cancelText: 'Most nem',
-  });
-  if (!ok) return;
-  await alkalmazKereso(item, data);
-}
-
-/** A keresőből kimásolt panel feldolgozása az elem adatlapjára. */
-async function pasteKeresoInto(item) {
-  let text = '';
-  try {
-    if (navigator.clipboard && navigator.clipboard.readText) {
-      text = await navigator.clipboard.readText();
-    }
-  } catch (_) { /* a böngésző nem adta oda — kérjük be kézzel */ }
-
-  let data = parseKeresoSzoveg(text);
-  if (!data.utszam && !data.szelveny) {
-    const res = await modal({
-      title: 'Beillesztés a keresőből',
-      text: 'Jelölje ki az útszámkereső jobb oldali paneljét, másolja ki, és illessze be ide. '
-        + 'Az útszámot és a szelvényt az app kiszedi belőle.',
-      fields: [{ name: 'szoveg', label: 'Beillesztett szöveg', type: 'textarea', rows: 4, value: text }],
-      okText: 'Feldolgozás',
-    });
-    if (!res) return;
-    data = parseKeresoSzoveg(res.szoveg);
-  }
-  if (!data.utszam && !data.szelveny) {
-    toast('Ebből nem jött ki útszám vagy szelvény.', 'error');
-    return;
-  }
-
-  await alkalmazKereso(item, data);
-}
-
-/** A keresőből kapott adat ráírása a bejegyzésre. */
-async function alkalmazKereso(item, data) {
-  const meters = data.szelveny ? szelvenyMeters(data.szelveny) : null;
-  const regi = item.road || {};
-  item.road = {
-    utszam: data.utszam || regi.utszam || '',
-    szelveny: data.szelveny || '',
-    meters,
-    telepules: data.telepules || regi.telepules || '',
-    // amit a kereső panelje ezen felül ad — a közút felé mind hasznos
-    palyakod: data.palyakod || '',
-    utNev: data.utNev || '',
-    mernokseg: data.mernokseg || '',
-    uzemelteto: data.uzemelteto || '',
-    nemzetkozi: data.nemzetkozi || '',
-    // a panel koordinátája az útra vetített pont; a felvétel helyét nem
-    // írjuk át vele, de megtartjuk, mert a beadott anyagban ez a hivatkozás
-    utLat: data.lat != null ? data.lat : null,
-    utLon: data.lon != null ? data.lon : null,
-    eovY: data.eovY != null ? data.eovY : null,
-    eovX: data.eovX != null ? data.eovX : null,
-    tavolsag: null,
-    forras: 'kereso',
-  };
-  if (item.kozut) {
-    item.kozut.utszam = item.road.utszam;
-    item.kozut.km = item.road.szelveny;
-    if (item.road.telepules) item.kozut.telepules = item.road.telepules;
-  }
-  await db.saveItem(item);
-  markUnsaved();
-  renderItems();
-  closeViewer();
-  toast(`Átvéve a keresőből: ${roadLabel(item.road)}.`);
-}
 
 async function editItemNote(item) {
   const res = await modal({
@@ -20539,10 +20104,6 @@ function bind() {
   $('#cap-sign').addEventListener('click', addSign);
   $('#attach-video-input').addEventListener('change', onAttachVideo);
 
-  // a keresőből visszatérve felajánljuk a vágólapon lévő találatot
-  window.addEventListener('focus', () => { keresoVisszateres(); });
-  document.addEventListener('visibilitychange', () => { keresoVisszateres(); });
-
   const onl = $('#opt-online');
   if (onl) {
     onl.checked = onlineRouting();
@@ -20631,8 +20192,97 @@ function debounce(fn, ms) {
   return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); };
 }
 
+/* ---------------------------------------- Esc és a telefon vissza gombja */
+
+// A teljes képernyős felületeket eddig csak a ✕ zárta be. Telefonon a vissza
+// gomb ilyenkor kilépett az alkalmazásból, gépen pedig az Esc nem csinált
+// semmit. Mindkettőt a felület ✕ gombjára vezetjük: így pontosan az történik,
+// mint kattintásra (mentés, visszaállítás, a térkép újrarajzolása).
+const ZARO_GOMBOK = {
+  viewer: '#viewer-close',
+  akadalyok: '#akadalyok-close',
+  trackedit: '#trackedit-close',
+  escort: '#escort-close',
+  kozut: '#kozut-close',
+};
+
+// A fotó-szerkesztőt szándékosan nem zárja az Esc és a vissza gomb: ott egy
+// félkész jelölés veszne el. A vissza gomb viszont innen sem léphet ki az
+// alkalmazásból, ezért a védőlépés rá is vonatkozik.
+const CSAK_VEDETT = ['editor'];
+
+/** A legfelül lévő nyitott felület záró gombja (a DOM-sorrend a rétegrend). */
+function felsoFeluletZaro() {
+  const nyitott = Array.from(document.querySelectorAll('.overlay'))
+    .filter((n) => !n.hidden && ZARO_GOMBOK[n.id]);
+  const felso = nyitott[nyitott.length - 1];
+  return felso ? document.querySelector(ZARO_GOMBOK[felso.id]) : null;
+}
+
+const nyitottParbeszed = () => !!document.querySelector('.modal-backdrop');
+const nyitottKamera = () => !!document.querySelector('.qr-kamera');
+const vanNyitottFelulet = () => Array.from(document.querySelectorAll('.overlay'))
+  .some((n) => !n.hidden && (ZARO_GOMBOK[n.id] || CSAK_VEDETT.includes(n.id)));
+
+/** @returns {boolean} zárt-e be valamit */
+function feluletZaras() {
+  // a párbeszédet és a kamerás olvasót a saját kezelőjük zárja
+  if (nyitottParbeszed() || nyitottKamera()) return false;
+  const gomb = felsoFeluletZaro();
+  if (!gomb) return false;
+  gomb.click();
+  return true;
+}
+
+// A vissza gombhoz egyetlen „védőlépés” tartozik: amíg van nyitott felület,
+// a böngésző előzményében ott áll egy plusz bejegyzés, amit a vissza gomb
+// elhasznál — az alkalmazásból csak akkor lép ki, ha már minden be van zárva.
+let visszaVedelem = false;
+function visszaVedelemFrissit() {
+  const kell = nyitottParbeszed() || nyitottKamera() || vanNyitottFelulet();
+  if (kell && !visszaVedelem) {
+    try { history.pushState({ ub: 1 }, ''); visszaVedelem = true; } catch (_) {}
+    return;
+  }
+  // Ha a felületet a ✕ zárta be, a védőlépés ottmaradna az előzményben, és a
+  // következő vissza gomb látszólag nem csinálna semmit. Ezért elvesszük.
+  if (!kell && visszaVedelem) {
+    visszaVedelem = false;
+    try { history.back(); } catch (_) {}
+  }
+}
+
+function visszaGombFigyeles() {
+  window.addEventListener('popstate', () => {
+    visszaVedelem = false;
+    if (nyitottParbeszed() || nyitottKamera()) {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    } else {
+      feluletZaras();
+    }
+    // ha maradt még nyitva valami, legyen újra mit elhasználnia a vissza gombnak
+    setTimeout(visszaVedelemFrissit, 0);
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || e.defaultPrevented) return;
+    if (feluletZaras()) e.preventDefault();
+  });
+
+  // a felületek a saját kódjukban nyílnak-záródnak: a `hidden` változását
+  // figyeljük, hogy ne kelljen minden megnyitást külön bejelenteni
+  const fig = new MutationObserver(() => visszaVedelemFrissit());
+  for (const n of document.querySelectorAll('.overlay')) {
+    fig.observe(n, { attributes: true, attributeFilter: ['hidden'] });
+  }
+  // a párbeszédek és a kamerás olvasó a body-ba kerülnek
+  new MutationObserver(() => visszaVedelemFrissit())
+    .observe(document.body, { childList: true });
+}
+
 async function init() {
   bind();
+  visszaGombFigyeles();
   try { setTilesEnabled(localStorage.getItem('tiles') !== '0'); } catch (_) {}
   editor = new PhotoEditor($('#editor'));
   // a jelzésképek a térképre képként kerülnek: töltsük be őket előre, hogy

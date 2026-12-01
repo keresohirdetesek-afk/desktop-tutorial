@@ -1,9 +1,9 @@
 // GPS-koordináta átszámítása EOV-ba (Egységes Országos Vetület, EPSG:23700).
 //
-// A Magyar Közút útszámkeresője (utszamkereso.kozut.hu) a koordinátakeresőben
-// EOV Y és X értéket vár — abból mondja meg az útszámot és a szelvényt, ami a
-// bejárási dokumentumokhoz kell. A telefon GPS-e viszont WGS84 szerinti
-// szélességet és hosszúságot ad, ezért itt számoljuk át.
+// Két helyen kell: a Közút úthálózati állományai (NAP) EOV-ban adják a
+// vonalakat és a szelvényjeleket, azokat kell GPS-koordinátára hozni; a
+// másik irányba pedig azért, mert a közút felé beadott anyagban az EOV a
+// szokásos hivatkozás, a telefon GPS-e viszont WGS84-et ad.
 //
 // Lépések: WGS84 földrajzi → geocentrikus → HD72 (GRS67) eltolással →
 // földrajzi → ferde tengelyű, szögtartó hengervetület (somerc).

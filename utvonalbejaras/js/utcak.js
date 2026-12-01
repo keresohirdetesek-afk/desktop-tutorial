@@ -18,11 +18,13 @@
 // Több kiszolgáló: a nyilvános Overpass-példányok rendszeresen túlterheltek
 // vagy épp karbantartás alatt állnak. Sorban próbáljuk őket, az első
 // használható válasz nyer. (Saját példány a beállításban megadható.)
+// A kumi.systems példányt a Private.coffee vette át: ugyanaz a kiszolgáló,
+// ezért csak egyszer szerepel. A maps.mail.ru tükröt kivettük: a Firefox
+// nyomkövetés-védelme eleve blokkolja, és nem szeretnénk oda küldeni a
+// bejárás koordinátáit.
 const UTCA_OVERPASS = [
   'https://overpass-api.de/api/interpreter',
-  'https://overpass.kumi.systems/api/interpreter',
   'https://overpass.private.coffee/api/interpreter',
-  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
 ];
 const IDOKORLAT_MS = 12000;      // ennyi után a kiszolgáló úgyis túlterhelt
 const LEPCSO_MS = 2500;          // ennyi várakozás után indul a következő kiszolgáló

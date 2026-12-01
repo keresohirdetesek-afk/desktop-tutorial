@@ -61,7 +61,7 @@ const { utcaVonal, nevSzuro } = await import('/home/user/desktop-tutorial/utvona
   hivasok = [];
   globalThis.fetch = async (url) => {
     hivasok.push(url);
-    if (url.includes('kumi.systems')) return { ok: false, status: 429 };
+    if (url.includes('private.coffee')) return { ok: false, status: 429 };
     throw new TypeError('Failed to fetch');
   };
   const v = await utcaVonal({ telepules: 'Mór', nevek: NEVEK }, A, B);

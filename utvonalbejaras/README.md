@@ -351,36 +351,19 @@ A bejárás adatlapján a **📋 Közút dokumentumok kitöltése** gomb nyitja 
    Ha egy sorhoz nincs megadva település/útszám, a leírás végére a
    **koordináta** kerül, hogy a helyszín akkor is beazonosítható legyen.
 
-   **Ha betöltötte az úthálózati adatot** (lásd a következő pontot), az
-   útszám és a km szelvény magától megjelenik minden sornál, és egy gombbal
-   beírható. Enélkül kézi úton:
+   **Az útszám és a km szelvény magától kitöltődik** a beépített országos
+   szelvényadatból: ahol az app talál közutat a pont közelében, a sor alatt
+   megjelenik, és egy koppintással beírható. Ha egy ponthoz mégsem jön ki
+   (nem országos közút, vagy pontatlan volt a GPS), beírható kézzel —
+   ebben a sorban vagy az elem adatlapján.
 
-   Úthálózati adat nélkül, az útszámkeresővel három lépés soronként:
-
-   1. **🔎 Útszám és szelvény keresése** — a koordináta a vágólapra kerül
-      (EOV-ban, mert a kereső azt várja), és megnyílik a kereső.
-   2. A *Koordinátakeresőben*: **Beilleszt → Keres**, majd **rá kell
-      kattintani a megjelölt pontra** — csak ekkor jön elő jobb oldalt az
-      *Útszám* és a *Szelvény*.
-   3. A panel szövegét kijelölve és kimásolva itt a **📋 Beillesztés a
-      keresőből** gomb kiszedi belőle az útszámot és a szelvényt (ha a
-      böngésző nem engedi a vágólap olvasását, kér egy beillesztő mezőt).
-
-   A gombról bővebben: A Magyar Közút
-   [útszámkeresője](https://utszamkereso.kozut.hu/) a *Koordinátakeresőben*
-   **EOV** (Y, X) koordinátát vár, a telefon GPS-e viszont WGS84 szerinti
-   szélességet és hosszúságot ad — az app ezért **átszámítja EOV-ba**, a
-   vágólapra teszi, és megnyitja a keresőt (mindig ugyanabban a fülben).
-   Ott: *Beilleszt* → *Keres*, és a jobb oldali panelen megjelenik az
-   **Útszám** és a **Szelvény** (pl. „81” és „27 km + 387 m”), amit ide
-   visszaírva a bejáráshoz mentődik. Az EOV koordináta a sorban is ott van,
-   ha kézzel kell beírni.
+   A sorban az **EOV** koordináta is ott van: a közút felé beadott anyagban
+   ez a szokásos hivatkozás.
 
    > Az átszámítás az EPSG:23700 szokásos paramétereivel dolgozik
-   > (somerc vetület, GRS67 ellipszoid, 3 paraméteres HD72-eltolás). Az
-   > útszámkereső saját adatán ellenőrizve az eltérés **10 cm alatti** — ezt
-   > teszt is őrzi. Automatikus lekérdezés nincs: az útszámkeresőnek nincs
-   > nyilvános, böngészőből hívható felülete.
+   > (somerc vetület, GRS67 ellipszoid, 3 paraméteres HD72-eltolás). A
+   > Közút saját adatán ellenőrizve az eltérés **10 cm alatti** — ezt
+   > teszt is őrzi.
 
 #### Úthálózati adat (NAP) — az útszám és a szelvény magától
 
@@ -432,13 +415,6 @@ pontra, és kiírja, hány helyszínt pótolt. A hely utólagos javításakor
 > az adatlap ezt is kiírja — ilyenkor a szomszédos út is lehet a
 > „legközelebbi”, érdemes ránézni.
 
-**A Közút útszámkeresőjéből, kézzel.** Ha egy ponthoz a beépített adatból
-nem jön ki az útszám (például nem országos közút), az adatlapon a
-*🔎 Útszám és szelvény keresése* gomb a vágólapra teszi a koordinátát és
-megnyitja az [útszámkeresőt](https://utszamkereso.kozut.hu/); a találati
-panelt kimásolva a *📋 Beillesztés a keresőből* gomb kiszedi belőle az
-útszámot és a szelvényt.
-
 **Online kiegészítéssel, NAP nélkül is.** Ha nincs betöltve a NAP-állomány,
 de bekapcsolta az *Online kiegészítést*, az app nyílt térképadatból (OSM)
 kikeresi a ponthoz legközelebbi út **útszámát** — ugyanazt a számot, ami a
@@ -452,26 +428,8 @@ ott az app **nem talál ki semmit** — az útszám megvan, a szelvény üresen
 marad, és kézzel pótolható.
 
 > A közút felé beadott anyagban a hiteles forrás a NAP-állomány. A becsült
-> szelvényt érdemes ellenőrizni az [útszámkeresővel](https://utszamkereso.kozut.hu/),
-> és a helyes értéket az adatlapon beírni — a kézzel megadott értéket az app
-> soha nem írja felül.
-
-**A keresőbe a GPS-koordináta megy.** A *🔎 Útszámkereső* gomb a pont
-**szélesség, hosszúság** értékét teszi a vágólapra (`47.392453, 21.535665`)
-— a Koordinátakereső *Beilleszt* gombja ebben az alakban várja. Az EOV-érték
-is látszik az adatlapon, ha máshová kell.
-
-**A kereső paneljéből minden adat átjön.** A *📋 Beillesztés a keresőből*
-(vagy a visszatéréskor felajánlott átvétel) nemcsak az útszámot és a
-szelvényt veszi át, hanem a panel többi sorát is:
-
-| Amit a kereső mutat | Hova kerül |
-|---|---|
-| Útszám, Szelvény | az elem útszám-szelvény adata, a jegyzőkönyv és a Közút-űrlapok helyszínoszlopai |
-| Pályakód | az elem adatlapja és a jegyzőkönyv |
-| Út megnevezése | adatlap, jegyzőkönyv; ha nincs település, a Közút-űrlap helyszínmezője is ezt kapja |
-| Mérnökség, Üzemeltető | adatlap és jegyzőkönyv — a közút felé gyakran ez a címzett |
-| GPS és EOV koordináta | eltárolva mint az **útra vetített** pont (a felvétel saját helyét nem írja felül) |
+> szelvényt érdemes ellenőrizni, és a helyes értéket az adatlapon beírni —
+> a kézzel megadott értéket az app soha nem írja felül.
 
 **Úthálózati adat nélkül is megadható kézzel.** Az elem adatlapján a
 **🛣️ Útszám, szelvény** gombbal beírható az útszám, a szelvény és a

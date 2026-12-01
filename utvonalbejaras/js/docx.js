@@ -291,10 +291,6 @@ export function fillLabelledCell(doc, label, value, filled = new Set()) {
   return count;
 }
 
-export function findParagraph(doc, needle) {
-  return findParagraphs(doc, needle)[0] || null;
-}
-
 /**
  * Minden ilyen bekezdés. A Word a szövegdobozokat két változatban tárolja
  * (mc:Choice és mc:Fallback), ezért ugyanaz a felirat kétszer is szerepelhet

@@ -166,6 +166,9 @@ export class TrackEditor {
     // asztali gépen billentyűkkel is: Esc kilép, Enter kész, Ctrl+Z vissza
     this._onKey = (e) => {
       if (this.root.hidden || this.pick) return;
+      // ha párbeszéd vagy a kamerás QR-olvasó van fölötte, az Esc azé —
+      // különben a párbeszéddel együtt a szerkesztő is bezárulna
+      if (document.querySelector('.modal-backdrop') || document.querySelector('.qr-kamera')) return;
       const t = e.target;
       if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
       if (e.key === 'Escape') {

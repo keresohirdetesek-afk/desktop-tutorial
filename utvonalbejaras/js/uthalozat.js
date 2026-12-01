@@ -32,10 +32,6 @@ export const NAP_FORRAS = {
   ],
 };
 
-/** Egy sorban, sima szövegként — ahova nem fér ki hivatkozás. */
-export const napForrasSor = () =>
-  `${NAP_FORRAS.szoveg} (${NAP_FORRAS.licenc}) — ${NAP_FORRAS.portal}`;
-
 /** Mezőnév-tippek szerepenként (ékezet és elválasztók nélkül hasonlítunk). */
 const FIELD_HINTS = {
   utszam: ['kszam', 'utszam', 'utszama', 'utszamozas', 'utjel', 'jel', 'szam', 'ref', 'road', 'roadnumber', 'roadref', 'kozutszam'],

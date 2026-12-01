@@ -60,11 +60,11 @@ jobs:
   frissites:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
-          node-version: '20'
+          node-version: '22'
 
       - name: Forrás kiválasztása
         id: forras
@@ -74,10 +74,16 @@ jobs:
         run: |
           set -euo pipefail
           CIM="${CIM_INPUT:-$CIM_SECRET}"
+          # Csak a valódi adatállományok számítanak. A mappában ott van az
+          # OLVASSEL.md is: korábban az is „feltöltött csomagnak” látszott,
+          # ezért a heti futás minden alkalommal elbukott.
+          CSOMAG=$(find utvonalbejaras/nap-nyers -maxdepth 1 -type f \
+            \( -iname '*.zip' -o -iname '*.shp' -o -iname '*.dbf' \
+               -o -iname '*.geojson' -o -iname '*.json' \) | head -1)
           if [ -n "$CIM" ]; then
             echo "mod=letoltes" >> "$GITHUB_OUTPUT"
             echo "cim=$CIM" >> "$GITHUB_OUTPUT"
-          elif ls utvonalbejaras/nap-nyers/* >/dev/null 2>&1; then
+          elif [ -n "$CSOMAG" ]; then
             echo "mod=helyi" >> "$GITHUB_OUTPUT"
           else
             echo "Nincs letöltési cím és nincs feltöltött csomag — kimarad."
@@ -103,7 +109,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p munka
-          cp utvonalbejaras/nap-nyers/* munka/
+          find utvonalbejaras/nap-nyers -maxdepth 1 -type f ! -iname '*.md' -exec cp -t munka/ {} +
           ls -la munka
 
       - name: Átalakítás

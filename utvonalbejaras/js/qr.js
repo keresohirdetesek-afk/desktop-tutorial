@@ -12,11 +12,6 @@
 
 import { qrDekodol } from './qrdekoder.js';
 
-/** Van-e QR-olvasás. A saját dekóder miatt mindig van. */
-export function qrTamogatott() {
-  return true;
-}
-
 /** Van-e a böngészőnek saját, gyors olvasója. */
 function beepitett() {
   return typeof globalThis.BarcodeDetector === 'function';

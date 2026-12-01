@@ -66,13 +66,6 @@ export async function startCompass() {
   return true;
 }
 
-export function stopCompass() {
-  if (!listening) return;
-  window.removeEventListener('deviceorientationabsolute', onOrientation, true);
-  window.removeEventListener('deviceorientation', onOrientation, true);
-  listening = false;
-}
-
 /** A legutóbbi, még friss iránytű-érték fokban, vagy null. */
 export function compassHeading() {
   if (!current) return null;

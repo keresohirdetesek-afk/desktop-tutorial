@@ -45,165 +45,6 @@ const timeHu = (t) => {
   return `${dateHu(t)} ${p(d.getHours())}:${p(d.getMinutes())}`;
 };
 
-/**
- * A Magyar Közút útszámkeresője. A GPS-ből az útszám és a km szelvény nem
- * derül ki, de ezen az oldalon a koordináta alapján kikereshető.
- */
-export const UTSZAM_KERESO = 'https://utszamkereso.kozut.hu/';
-
-/**
- * Az útszámkereső egyetlen URL-paramétert olvas: a `section`-t, ami egy
- * szelvényt jelöl ki (útszám;pályakód;km;méter — pl. `M35;1;56;534`).
- * Koordinátát linkből nem lehet keresni, azt be kell illeszteni.
- *
- * Ezért: ha az appban már van útszám és szelvény (az úthálózatból, a Közút
- * szolgáltatásából vagy kézzel), akkor rögtön annak a szelvénynek az adatlapját
- * nyitjuk meg — ellenőrzésre ez egy kattintás. Ha nincs, a sima főoldal nyílik,
- * és a koordináta a vágólapra kerül.
- *
- * @param {{utszam?: string, szelveny?: string, km?: string, palyakod?: string}} adat
- */
-export function keresoUrl(adat) {
-  const d = adat || {};
-  const utszam = String(d.utszam || '').trim();
-  const szelveny = String(d.szelveny || d.km || '').trim();
-  if (!utszam || !szelveny) return UTSZAM_KERESO;
-
-  // „56 km + 534 m”, „56+534”, „56,534” — mindegyikből km és méter kell
-  const m = /(\d+)\s*(?:km)?\s*[+,]\s*(\d+)/i.exec(szelveny)
-    || /^(\d+)\s*km$/i.exec(szelveny);
-  if (!m) return UTSZAM_KERESO;
-  const km = Number(m[1]);
-  const meter = m[2] == null ? 0 : Number(m[2]);
-  if (!Number.isFinite(km)) return UTSZAM_KERESO;
-
-  // a pályakód szöveges is lehet („1 – osztott, jobb pálya”): a szám kell
-  const pk = /\d+/.exec(String(d.palyakod || ''));
-  const palyakod = pk ? pk[0] : '1';
-
-  // a pontosvesszőket nem kódoljuk: az oldal ebben az alakban olvassa
-  return UTSZAM_KERESO + '?section='
-    + `${encodeURIComponent(utszam)};${palyakod};${km};${meter}`;
-}
-
-/**
- * Az útszámkereső jobb oldali paneljéből kimásolt szöveg feldolgozása.
- * Elég a panelt kijelölni és másolni — ebből kiszedjük, ami kell.
- *
- * A panel egy része „felirat, alatta az érték” alakú (Út megnevezése,
- * Mérnökség, Üzemeltető), más része egy sorban hozza a kettőt (Útszám:,
- * Szelvény:). Mindkettőt kezeljük, és a több soros értéket (üzemeltető) a
- * következő feliratig összefűzzük.
- */
-const KERESO_FELIRATOK = [
-  'Út megnevezése', 'Nemzetközi útszám', 'Mérnökség', 'Üzemeltető', 'GPS',
-  'EOV', 'Út', 'Útszám', 'Szelvény', 'Pályakód', 'Település', 'fok',
-  'Bezár', 'Keresés',
-];
-
-export function parseKeresoSzoveg(text) {
-  const nyers = String(text || '');
-  const t = nyers.replace(/\s+/g, ' ');
-  const sorok = nyers.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-  const out = {};
-
-  /** Egy felirat utáni érték: ugyanabban a sorban, vagy az alatta lévőkben. */
-  const ertek = (felirat) => {
-    const re = new RegExp('^' + felirat.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*:?\\s*', 'i');
-    const i = sorok.findIndex((l) => re.test(l));
-    if (i < 0) return '';
-    // a zárójeles magyarázat gyakran a következő sorba törik
-    const folytatas = (tol) => {
-      const extra = [];
-      for (let j = tol; j < sorok.length && sorok[j].startsWith('('); j++) extra.push(sorok[j]);
-      return extra;
-    };
-    const egySorban = sorok[i].replace(re, '').trim();
-    if (egySorban) return [egySorban, ...folytatas(i + 1)].join(' ').trim();
-    const reszek = [];
-    for (let j = i + 1; j < sorok.length; j++) {
-      const sor = sorok[j];
-      if (KERESO_FELIRATOK.some((f) => new RegExp('^' + f, 'i').test(sor))) break;
-      reszek.push(sor);
-      if (reszek.length >= 3) break;
-    }
-    return reszek.join(' ').trim();
-  };
-
-  const ut = /[ÚUÚ]tsz[áa]m\s*:?\s*([A-Za-z0-9][A-Za-z0-9./-]*)/i.exec(t);
-  if (ut) out.utszam = ut[1];
-
-  const sz = /Szelv[ée]ny\s*:?\s*(\d+)\s*km\s*\+\s*(\d+)\s*m/i.exec(t)
-    || /(\d+)\s*km\s*\+\s*(\d+)\s*m/i.exec(t);
-  if (sz) out.szelveny = `${Number(sz[1])} km + ${Number(sz[2])} m`;
-  else {
-    const plus = /\b(\d{1,3})\s*\+\s*(\d{1,3})\b/.exec(t);      // „27+387”
-    if (plus) out.szelveny = `${Number(plus[1])} km + ${Number(plus[2])} m`;
-  }
-
-  // A pályakód magyarázata a következő sorba is törhet:
-  //   „1 – osztott, jobb pálya” + „(szelvény szerinti növekvő irány)”
-  const palya = ertek('Pályakód');
-  if (palya) out.palyakod = palya.replace(/\s+/g, ' ').trim();
-
-  const nev = ertek('Út megnevezése');
-  if (nev) out.utNev = nev;
-  const mern = ertek('Mérnökség');
-  if (mern) out.mernokseg = mern;
-  const uzem = ertek('Üzemeltető');
-  if (uzem) out.uzemelteto = uzem;
-  const nemzetkozi = ertek('Nemzetközi útszám');
-  if (nemzetkozi) out.nemzetkozi = nemzetkozi;
-
-  // koordináták: a panel É.sz./K.h. alakban hozza
-  const lat = /[ÉE]\.?\s*sz\.?\s*:?\s*(-?\d+[.,]\d+)/i.exec(nyers);
-  const lon = /K\.?\s*h\.?\s*:?\s*(-?\d+[.,]\d+)/i.exec(nyers);
-  if (lat && lon) {
-    out.lat = Number(lat[1].replace(',', '.'));
-    out.lon = Number(lon[1].replace(',', '.'));
-  }
-  const ey = /\by\s*:\s*(\d{5,7}[.,]?\d*)/i.exec(nyers);
-  const ex = /\bx\s*:\s*(\d{5,7}[.,]?\d*)/i.exec(nyers);
-  if (ey && ex) {
-    out.eovY = Number(ey[1].replace(',', '.'));
-    out.eovX = Number(ex[1].replace(',', '.'));
-  }
-
-  // A település a sor végéig tart — de ha a panel egy sorba került, a
-  // következő felirat („GPS:”, „EOV:”) előtt el kell vágni, különben az is
-  // belekerülne a névbe.
-  const hely = /Telep[üu]l[ée]s\s*:?\s*([^\n\r·|;]+)/i.exec(nyers);
-  if (hely) {
-    out.telepules = hely[1]
-      .split(/\s+[A-ZÁÉÍÓÖŐÚÜŰ][\wáéíóöőúüű.-]*\s*:/)[0]
-      .replace(/[,;.\s]+$/, '')
-      .trim();
-  }
-  return out;
-}
-
-/** Szöveg a vágólapra — hogy a keresőbe csak be kelljen illeszteni. */
-export async function toClipboard(text) {
-  try {
-    if (navigator.clipboard && window.isSecureContext) {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-  } catch (_) { /* jöhet a tartalék */ }
-  try {
-    const ta = document.createElement('textarea');
-    ta.value = text;
-    ta.style.cssText = 'position:fixed;left:-9999px;top:0';
-    document.body.appendChild(ta);
-    ta.select();
-    const ok = document.execCommand('copy');
-    ta.remove();
-    return ok;
-  } catch (_) {
-    return false;
-  }
-}
-
 /** Egy elem leírása a dokumentumokba — minden, amit róla tudunk. */
 function describeForDoc(it) {
   const bits = [];
@@ -470,44 +311,6 @@ export class KozutDocs {
     await this.loadNetwork(this.netFile, fields);
   }
 
-  /**
-   * Az útszámkeresőből kimásolt panel feldolgozása egy sorba.
-   * Először a vágólapot nézzük; ha nem megy (a böngésző nem engedi), kérünk
-   * egy beillesztő mezőt.
-   */
-  async pasteFromKereso(it, k) {
-    let text = '';
-    try {
-      if (navigator.clipboard && navigator.clipboard.readText) {
-        text = await navigator.clipboard.readText();
-      }
-    } catch (_) { /* jöhet a kézi beillesztés */ }
-
-    let data = parseKeresoSzoveg(text);
-    if (!data.utszam && !data.szelveny) {
-      const res = await modal({
-        title: 'Beillesztés az útszámkeresőből',
-        text: 'Az útszámkeresőben a találatra kattintva megjelenik a jobb oldali panel '
-          + '(Útszám, Szelvény). Jelölje ki és másolja ki a panel szövegét, majd illessze be ide.',
-        fields: [{ name: 'szoveg', label: 'Kimásolt szöveg', type: 'textarea', value: '' }],
-        okText: 'Feldolgozás',
-      });
-      if (!res) return;
-      data = parseKeresoSzoveg(res.szoveg);
-    }
-
-    if (!data.utszam && !data.szelveny) {
-      toast('Ebből nem tudtam kiolvasni útszámot vagy szelvényt.', 'error');
-      return;
-    }
-    if (data.utszam) k.utszam = data.utszam;
-    if (data.szelveny) k.km = data.szelveny;
-    if (data.telepules && !k.telepules) k.telepules = data.telepules;
-    this.save();
-    this.render();
-    toast(`Beírva: ${[data.utszam, data.szelveny].filter(Boolean).join(' · ')}`);
-  }
-
   /** Egy sor adatai az úthálózatból. */
   netHit(it) {
     if (!this.net || it.lat == null) return null;
@@ -743,9 +546,6 @@ export class KozutDocs {
           input('utszam', 'Útszám'),
           input('km', 'km szelvény'),
         ]),
-        // a Közút útszámkeresője koordináta alapján megmondja az útszámot és
-        // a szelvényt; a koordinátát a vágólapra tesszük, hogy csak be
-        // kelljen illeszteni
         // amit az úthálózati adat mond erre a pontra
         (() => {
           const hit = this.netHit(it);
@@ -764,28 +564,6 @@ export class KozutDocs {
           ]);
         })(),
         it.lat != null ? el('div', { class: 'kozut-eov' }, [
-          el('button', {
-            class: 'btn ghost tiny', type: 'button',
-            text: '🔎 Útszám és szelvény keresése',
-            onclick: async (e) => {
-              e.preventDefault();
-              // A Koordinátakereső Y/X mezői a GPS-koordinátát várják
-              // (szélesség, hosszúság) — a „Beilleszt” így olvassa a vágólapot.
-              const gps = `${it.lat.toFixed(6)}, ${it.lon.toFixed(6)}`;
-              const copied = await toClipboard(gps);
-              // ugyanabban a fülben nyílik meg, nem szaporodnak a lapok
-              window.open(keresoUrl(k), 'utszamkereso');
-              toast(copied
-                ? `A koordináta a vágólapon (${gps}). A Koordinátakeresőben: Beilleszt → Keres. `
-                  + 'A jobb oldali panelből írja ide az útszámot és a szelvényt.'
-                : `Koordinátakereső: ${gps}`);
-            },
-          }),
-          el('button', {
-            class: 'btn ghost tiny', type: 'button',
-            text: '📋 Beillesztés a keresőből',
-            onclick: (e) => { e.preventDefault(); this.pasteFromKereso(it, k); },
-          }),
           el('span', { class: 'muted small', text: 'EOV: ' + formatEov(it.lat, it.lon) }),
         ]) : null,
         // egy bejárás rendszerint ugyanazon az úton halad: elég egyszer beírni

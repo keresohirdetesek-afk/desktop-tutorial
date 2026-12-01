@@ -85,3 +85,15 @@ beépített olvasót, és valódi QR-képeken méri a sajátunkat:
 
 Végigjátssza azt is, hogy a lapfotóról beolvasott kódból letöltődik a
 Közút terve (a `naviterszerver.mjs` utánzatából, 8092-es port).
+
+## smoke-bezaras.mjs — Esc és a telefon vissza gombja
+
+A teljes képernyős felületeket (szerkesztő, akadálylap, Közút-űrlapok,
+élő kísérés, nézegető) korábban csak a ✕ zárta be: telefonon a vissza gomb
+kilépett az alkalmazásból, gépen az Esc nem csinált semmit. Ez a próba
+ellenőrzi, hogy
+
+- az Esc a legfelső felületet zárja,
+- párbeszéd fölötte: az Esc azé, és az alatta lévő felület nyitva marad,
+- a vissza gomb a felületet zárja, nem hagyja el a lapot,
+- a ✕ után nem marad „holt” lépés a böngésző előzményében.

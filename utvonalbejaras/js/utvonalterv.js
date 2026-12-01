@@ -52,11 +52,6 @@ function eloRouterek() {
   return routerek().filter(elerheto);
 }
 
-/** Van-e most olyan tervező, amit érdemes megkérdezni. */
-export function tervezoElerheto() {
-  return onlineRouting() && eloRouterek().length > 0;
-}
-
 export function onlineRouting() {
   try { return localStorage.getItem('onlineUt') === '1'; } catch (_) { return false; }
 }
@@ -186,5 +181,3 @@ export async function illesztOnline(pts, halad) {
   if (!ki.length) return null;
   return { pts: ki, illesztett: sikeres, osszes: adag };
 }
-
-export const ROUTER_HOST = 'router.project-osrm.org';

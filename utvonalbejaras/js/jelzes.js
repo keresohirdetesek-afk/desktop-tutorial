@@ -137,8 +137,6 @@ export function itemSigns(item) {
   return item.signId && signById(item.signId) ? [item.signId] : [];
 }
 
-export const isSignItem = (item) => !!item && item.type === 'jelzes';
-
 let sgnClipSeq = 0;
 
 /**
@@ -194,12 +192,6 @@ export function signImage(id, text) {
   return img;
 }
 
-/** Betöltött-e már (a térkép csak ilyenkor rajzolja ki). */
-export const signReady = (id, text) => {
-  const img = signImage(id, text);
-  return img.complete && img.naturalWidth > 0;
-};
-
 /** Minden tábla betöltése — a jegyzőkönyv és a térképfájl ezt bevárja. */
 export function preloadSigns(extra = []) {
   const jobs = SIGNS.map((s) => signImage(s.id)).concat(extra.map((e) => signImage(e.id, e.text)));
@@ -212,20 +204,6 @@ export function preloadSigns(extra = []) {
           setTimeout(res, 1500);
         })
   )));
-}
-
-/** PNG a Word-űrlapokhoz (a .docx nem tud SVG-t megjeleníteni). */
-export async function signPng(id, { px = 160, text } = {}) {
-  const img = signImage(id, text);
-  if (!(img.complete && img.naturalWidth > 0)) await preloadSigns(text ? [{ id, text }] : []);
-  const canvas = document.createElement('canvas');
-  canvas.width = px;
-  canvas.height = px;
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = SGN_WHITE;
-  ctx.fillRect(0, 0, px, px);
-  try { ctx.drawImage(img, 0, 0, px, px); } catch (_) { return null; }
-  return new Promise((res) => canvas.toBlob((b) => res(b), 'image/png'));
 }
 
 /** Rajzolás a térkép vásznára, a pont fölé. */

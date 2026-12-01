@@ -117,13 +117,6 @@ export async function addPoint(point) {
   return tx('points', 'readwrite', (p) => wrap(p.add(point)));
 }
 
-export async function addPoints(list) {
-  if (!list.length) return;
-  return tx('points', 'readwrite', (p) => {
-    for (const pt of list) p.add(pt);
-  });
-}
-
 /** Meglévő pontok módosítása (pl. szakasz elvetése). */
 export async function updatePoints(list) {
   if (!list.length) return;

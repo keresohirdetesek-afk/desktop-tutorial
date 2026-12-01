@@ -180,5 +180,3 @@ export function szamKm(v) {
   const n = Number(s.replace(',', '.'));
   return isFinite(n) ? n : null;
 }
-
-export const OVERPASS_HOST = 'overpass-api.de';

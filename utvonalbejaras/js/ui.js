@@ -228,12 +228,6 @@ export function choose({ title, text, options = [], cancelText = 'Mégse' }) {
   });
 }
 
-export async function confirmDialog(text, { title = 'Biztos benne?', okText = 'Igen', danger = true } = {}) {
-  const res = await modal({ title, text, fields: [], okText, cancelText: 'Mégse' });
-  if (res && danger) return true;
-  return res != null;
-}
-
 /**
  * Fájl letöltése.
  *

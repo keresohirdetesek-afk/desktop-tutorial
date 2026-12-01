@@ -71,9 +71,6 @@ export async function szakaszAdat() {
   return betoltes;
 }
 
-/** Be van-e töltve (szinkron kérdés a megjelenítéshez). */
-export const szakaszAdatKesz = () => !!adat;
-
 /** Mikor készült az állomány (a forrásmegjelöléshez). */
 export const szakaszAdatKeszult = () => (adat ? adat.keszult : null);
 

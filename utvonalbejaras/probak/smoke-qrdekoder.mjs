@@ -40,14 +40,12 @@ await p.waitForSelector('#home-edit');
     const t2 = performance.now();
     const nincs = await q.qrKepbol(await tolt('icons/icon-192.png'));
     return {
-      tamogatott: q.qrTamogatott(),
       beepitett: typeof window.BarcodeDetector === 'function',
       tiszta, lap, nincs,
       ms1: Math.round(t1 - t0), ms2: Math.round(t2 - t1),
     };
   });
   ok(r.beepitett === false, 'a próbában mégis van beépített olvasó');
-  ok(r.tamogatott === true, 'a saját dekóderrel is azt mondja, nincs QR-olvasás');
   ok(r.tiszta && r.tiszta.szoveg === LINK,
     'a tiszta kódot nem olvasta ki: ' + JSON.stringify(r.tiszta));
   ok(r.lap && r.lap.szoveg === LINK,
