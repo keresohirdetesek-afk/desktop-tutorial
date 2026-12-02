@@ -3,7 +3,13 @@
 Ez az Útvonalbejárás útvonaltervező része, felület nélkül, önálló modulként.
 Más alkalmazás egy sorral behúzhatja — nem kell újraépítenie.
 
-Kipróbálni itt lehet: **[pelda.html](https://www.utvonalbejaras.hu/mag/pelda.html)**
+Kipróbálni itt lehet: **[pelda.html](https://utvonalbejaras.hu/utvonalbejaras/mag/pelda.html)**
+
+> **A cím miért ilyen hosszú?** A GitHub Pages jelenleg a tároló gyökerét
+> teszi közzé, ezért az app a `/utvonalbejaras/` alatt él. Ha a
+> *Settings → Pages → Source* átáll **„GitHub Actions”**-re, a kiadási
+> munkafolyamat az appot a gyökérbe teszi, és a mag rövidebb címen lesz:
+> `https://utvonalbejaras.hu/mag/utvonalmag.js`.
 
 ## Mit tud
 
@@ -23,7 +29,7 @@ Kipróbálni itt lehet: **[pelda.html](https://www.utvonalbejaras.hu/mag/pelda.h
 ## Betöltés
 
 ```js
-import { utvonalMag } from 'https://www.utvonalbejaras.hu/mag/utvonalmag.js';
+import { utvonalMag } from 'https://utvonalbejaras.hu/utvonalbejaras/mag/utvonalmag.js';
 
 const mag = await utvonalMag();
 ```
@@ -70,7 +76,7 @@ r.meroallomasok
 
 A `pts` sima `{lat, lon}` pontok. **A Naviter felületéből semmi nem jön** —
 se térkép, se csempe, se megjelenítés. Hogy mit rajzolsz belőle, a te
-dolgod; a [példa](https://www.utvonalbejaras.hu/mag/pelda.html) egy
+dolgod; a [példa](https://utvonalbejaras.hu/utvonalbejaras/mag/pelda.html) egy
 OpenStreetMap-alapú, saját vásznas térképre teszi
 (a `terkep.js` ~150 sor, szabadon átírható Leafletre vagy bármire).
 

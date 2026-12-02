@@ -33,12 +33,12 @@ szelvényadat, hidak és korlátozások, határátkelők) önálló modulként i
 elérhető, felület nélkül. Más alkalmazás egyetlen sorral behúzhatja:
 
 ```js
-import { utvonalMag } from 'https://www.utvonalbejaras.hu/mag/utvonalmag.js';
+import { utvonalMag } from 'https://utvonalbejaras.hu/utvonalbejaras/mag/utvonalmag.js';
 const mag = await utvonalMag();
 ```
 
 ➡️ **[utvonalbejaras/mag/OLVASSEL.md](utvonalbejaras/mag/OLVASSEL.md)** — API, példák
-· [működő példa](https://www.utvonalbejaras.hu/mag/pelda.html)
+· [működő példa](https://utvonalbejaras.hu/utvonalbejaras/mag/pelda.html)
 
 ---
 
