@@ -54,7 +54,7 @@ const KIFELE = [
   'utvonalMag', 'tavolsag', 'vonalHossz',
   // a nyers építőelemek is elérhetők, ha valakinek pont az kell
   'naviterTerv', 'naviterHivatkozas', 'qrDekodol', 'qrKepbol', 'qrKamera',
-  'lookupRoad', 'parseKijeloltUtvonal', 'utvonalSzelvenyekbol', 'buildNetwork',
+  'lookupRoad', 'pointOnRoad', 'utIndexe', 'parseKijeloltUtvonal', 'utvonalSzelvenyekbol', 'buildNetwork',
   'szakaszAdat', 'szakaszInfo', 'utkozesek', 'szelvenySzoveg',
   'hatarPont', 'hatarPontok', 'meroAllomasok', 'meroUtvonalon',
   'wgs84ToEov', 'eovToWgs84', 'formatEov', 'szelvenyMeters', 'formatSzelveny',

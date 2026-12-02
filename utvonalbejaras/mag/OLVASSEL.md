@@ -48,6 +48,32 @@ const mag = await utvonalMag();
 
 ## Használat
 
+### A szigorú út: az engedély QR-kódjából, egy lépésben
+
+Ha az engedélyen van QR-kód, **csak az számít**: a vonal a Közút saját
+terve, méterre. A mag nem rajzolja újra és nem illeszti át — a NAP adatból
+csak *ráolvassa*, hogy melyik út melyik szelvényén halad, és mibe ütközik.
+
+```js
+const r = await mag.engedelyUtvonal({
+  kep: fajl,                                  // vagy: link: 'https://naviter…' / az azonosító
+  jarmu: { width: 3.2, height: 4.5, weight: 80, axleLoad: 11 },
+});
+
+r.pts          // a Közút vonala — ezt rajzolod a SAJÁT térképedre
+r.km           // a Közút szerinti hossz
+r.szakaszok    // [{ utszam: 'M1', palyakod: 2, tol: 99974, ig: 170010 }, …]
+r.akadalyok    // minden találat, KOORDINÁTÁVAL — kirakható a térképre
+r.vegek        // { indulo: 'Hegyeshalom-határ(BE)', cel: … } ha határra esik
+r.meroallomasok
+```
+
+A `pts` sima `{lat, lon}` pontok. **A Naviter felületéből semmi nem jön** —
+se térkép, se csempe, se megjelenítés. Hogy mit rajzolsz belőle, a te
+dolgod; a [példa](https://www.utvonalbejaras.hu/mag/pelda.html) egy
+OpenStreetMap-alapú, saját vásznas térképre teszi
+(a `terkep.js` ~150 sor, szabadon átírható Leafletre vagy bármire).
+
 ### QR-kód → a Közút útvonala
 
 ```js
@@ -93,6 +119,18 @@ Amit visszaad:
 | `vegpontok` | az állomások koordinátája, és mennyit kellett hozzátenni |
 | `reszek` | szakaszonkénti bontás (hossz, ugrás, csomópont) |
 
+### Szelvény keresése a térképen
+
+```js
+mag.szelvenyHelye('M1', '120+500');   // { lat, lon, utszam, meters, szelveny }
+mag.szelvenyHelye('M1', 120500);      // méterrel is
+mag.utSzelvenyHatar('M1');            // { min: 0, max: 171000 } — meddig tart
+mag.utszamok('M');                    // ['M0', 'M1', 'M15', …] gépeléshez
+```
+
+Ha a kért szelvény nincs az út tartományában, `null` jön vissza — nem
+tapad a legközelebbi véghez.
+
 ### Koordináta → útszám, szelvény
 
 ```js
@@ -114,6 +152,20 @@ const r = await mag.akadalyok(utvonal.pts, {
   axleLoad: 11,      // t
 });
 // { talalatok: [...], ellenorzott: 412, hiany: [], szakaszok: [...] }
+```
+
+Minden találat így néz ki:
+
+```js
+{
+  nev: 'HOLT-MARCAL- HID',
+  hely: 'M1 · 123+705',
+  utszam: 'M1', meter: 123705,
+  lat: 47.5321, lon: 17.3102,        // ← ezzel kirakható a térképedre
+  sulyossag: 'utkozes',              // vagy 'figyelem'
+  mi: 'magasság', hatar: 3.2, mienk: 4.5, egyseg: 'm',
+  szoveg: 'Híd alatti merev kapu magassága: 3.2 m — a szerelvény 4.5 m.',
+}
 ```
 
 A `szakaszok` (útszám + szelvénytartomány) önmagában is hasznos: a Közút

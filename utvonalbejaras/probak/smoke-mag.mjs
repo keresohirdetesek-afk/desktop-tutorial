@@ -116,6 +116,66 @@ await p.waitForFunction(() => window.__kesz, null, { timeout: 20000 });
     + `${r.talalatok} találat)`);
 }
 
+/* ====================================================================
+   5b. A SZIGORÚ ÚT: a Közút tervéből minden, egy lépésben.
+   A vonal kizárólag a Közúttól jön; a NAP adatból csak ráolvassuk, hol
+   halad és mibe ütközik. A megjelenítés a hívó dolga — ezért minden
+   akadályhoz koordináta is jár.
+   ==================================================================== */
+{
+  const r = await p.evaluate(async () => {
+    // a próbakiszolgálón ez a terv valódi úton (M1, 100–170 km) fekszik
+    const e = await window.__mag.engedelyUtvonal({
+      link: '11111111-1111-4111-8111-111111111111',
+      jarmu: { width: 3.2, height: 4.8, weight: 90, axleLoad: 11 },
+    });
+    window.__engedely = e;
+    return e && {
+      hiba: e.hiba,
+      forras: e.forras,
+      km: e.km,
+      pontok: e.pts && e.pts.length,
+      szakaszok: e.szakaszok,
+      akadalyDb: e.akadalyok && e.akadalyok.length,
+      koordinatas: e.akadalyok ? e.akadalyok.filter((x) => x.lat != null).length : 0,
+      pelda: e.akadalyok && e.akadalyok[0],
+      mero: e.meroallomasok && e.meroallomasok.length,
+    };
+  });
+  ok(!r.hiba, 'nem jött létre az engedély-útvonal: ' + r.hiba);
+  ok(r.forras === 'kozut', 'nem a Közút a forrás: ' + r.forras);
+  ok(r.pontok > 100, 'kevés pont a Közút tervéből: ' + r.pontok);
+  ok(r.szakaszok && r.szakaszok.length >= 1,
+    'a Közút vonalára nem sikerült ráolvasni az útszámot és a szelvényt');
+  const m1 = (r.szakaszok || []).find((x) => x.utszam === 'M1');
+  ok(!!m1, 'nem az M1-et ismerte fel: ' + JSON.stringify(r.szakaszok));
+  ok(m1 && m1.ig - m1.tol > 60000, 'túl rövid a felismert szakasz: '
+    + (m1 && Math.round((m1.ig - m1.tol) / 1000)) + ' km');
+  ok(r.akadalyDb > 0, 'nem talált egyetlen akadályt sem a 4,8 m magas, 90 t-s szerelvénynek');
+  ok(r.koordinatas === r.akadalyDb,
+    `${r.akadalyDb - r.koordinatas} akadályhoz nincs koordináta — azokat nem lehetne kirakni a térképre`);
+  ok(r.pelda && r.pelda.hely && r.pelda.szoveg, 'hiányos akadály: ' + JSON.stringify(r.pelda));
+  console.log(`   (Közút terve → M1 ${Math.round(m1.tol / 1000)}–${Math.round(m1.ig / 1000)} km, `
+    + `${r.akadalyDb} akadály, mind koordinátával)`);
+}
+
+/* --------------------------------- 5c. szelvény keresése a térképre */
+{
+  const r = await p.evaluate(() => {
+    const a = window.__mag.szelvenyHelye('M1', '120+500');
+    const b = window.__mag.szelvenyHelye('M1', 120500);
+    const c = window.__mag.szelvenyHelye('M1', '9999+000');
+    const d = window.__mag.szelvenyHelye('NINCSILYEN', '1+000');
+    return { a, egyezik: !!a && !!b && Math.abs(a.lat - b.lat) < 1e-9, c, d };
+  });
+  ok(r.a && Number.isFinite(r.a.lat), 'nem találta meg az M1 120+500-at: ' + JSON.stringify(r.a));
+  ok(r.a && r.a.szelveny.includes('120'), 'rossz szelvény jött vissza: ' + (r.a && r.a.szelveny));
+  ok(r.egyezik, 'a szöveges és a méteres alak más helyet ad');
+  ok(r.c === null, 'nem létező szelvényre is adott helyet');
+  ok(r.d === null, 'nem létező útszámra is adott helyet');
+  console.log(`   (M1 120+500 → ${r.a.lat.toFixed(5)}, ${r.a.lon.toFixed(5)})`);
+}
+
 /* ------------------------------- 6. határátkelő és mérőállomás */
 {
   const r = await p.evaluate(async () => {

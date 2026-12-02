@@ -27,7 +27,7 @@
 // forrásmegjelölés kötelező — lásd `mag.forras()`.
 
 import {
-  lookupRoad, routeBetween, findPlace, parseKijeloltUtvonal, utvonalSzelvenyekbol,
+  lookupRoad, routeBetween, findPlace, parseKijeloltUtvonal, utvonalSzelvenyekbol, pointOnRoad, utIndexe,
   utvonalEgyUton, szelvenyMeters, buildNetwork, NAP_FORRAS,
 } from './uthalozat.js';
 import { beepitettAdat } from './orszagos.js';
@@ -433,7 +433,113 @@ export async function utvonalMag(beallitas = {}) {
       const szakaszok = elso.lat != null
         ? mag.vonalSzakaszokra(vonalVagySzakaszok)
         : vonalVagySzakaszok;
-      return { ...utkozesek(szakaszok, jarmu), szakaszok };
+      const r = utkozesek(szakaszok, jarmu);
+      // Minden találathoz koordinátát is adunk, hogy a hívó a SAJÁT
+      // térképére ki tudja rakni — e nélkül csak egy lista maradna.
+      const talalatok = r.talalatok.map((t) => {
+        if (!halozat || !t.utszam || t.meter == null) return t;
+        const p = pointOnRoad(halozat, t.utszam, t.meter);
+        return p && p.lat != null ? { ...t, lat: p.lat, lon: p.lon } : t;
+      });
+      return { ...r, talalatok, szakaszok };
+    },
+
+    /**
+     * Egy szelvény helye a térképen — „hol van az M1 120+500?”
+     * @param {string} utszam pl. 'M1', '81'
+     * @param {string|number} szelveny '120+500', '120,5 km' vagy méter
+     * @returns {{lat:number, lon:number, utszam:string, meters:number,
+     *   szelveny:string}|null}
+     */
+    szelvenyHelye(utszam, szelveny) {
+      if (!halozat || !utszam) return null;
+      const ut = String(utszam).trim();
+      const meter = typeof szelveny === 'number' ? szelveny : szelvenyMeters(szelveny);
+      if (meter == null || !Number.isFinite(meter)) return null;
+      // A kért szelvénynek az út adatain BELÜL kell lennie: a nyers
+      // keresés a legközelebbi véghez tapadna, és egy nem létező
+      // szelvényre is mutatna valahol egy pontot.
+      const hatar = mag.utSzelvenyHatar(ut);
+      if (!hatar) return null;
+      const tures = 1000;
+      if (meter < hatar.min - tures || meter > hatar.max + tures) return null;
+      const p = pointOnRoad(halozat, ut, meter);
+      if (!p || p.lat == null) return null;
+      return {
+        lat: p.lat, lon: p.lon, utszam: ut,
+        meters: meter, szelveny: szelvenySzoveg(meter),
+      };
+    },
+
+    /**
+     * Egy út szelvénytartománya az adatban — „meddig tart az M1?”
+     * @returns {{min:number, max:number, utszam:string}|null} méterben
+     */
+    utSzelvenyHatar(utszam) {
+      if (!halozat || !utszam) return null;
+      const ut = String(utszam).trim();
+      const ri = utIndexe(halozat, ut);
+      if (ri < 0) return null;
+      let min = Infinity;
+      let max = -Infinity;
+      for (let i = 0; i < halozat.segRoad.length; i++) {
+        if (halozat.segRoad[i] !== ri) continue;
+        const km = halozat.segKm[i];
+        if (!Number.isFinite(km)) continue;
+        if (km < min) min = km;
+        const veg = km + (halozat.segLen[i] || 0);
+        if (veg > max) max = veg;
+      }
+      return Number.isFinite(min) ? { min, max, utszam: ut } : null;
+    },
+
+    /** Milyen útszámok vannak az adatban (pl. kiegészítéshez gépeléskor). */
+    utszamok(kezdet = '') {
+      if (!halozat || !halozat.roads) return [];
+      const k = String(kezdet).trim().toLowerCase();
+      const lista = halozat.roads.filter((r) => !k || String(r).toLowerCase().startsWith(k));
+      return lista.slice(0, 50);
+    },
+
+    /**
+     * A teljes, SZIGORÚ út egy lépésben: az engedély QR-kódjából a Közút
+     * saját útvonala, majd arra ráeresztve minden, ami kell.
+     *
+     * A vonal kizárólag a Közút tervéből származik — nem rajzoljuk újra,
+     * nem illesztjük át. A NAP adatból csak RÁOLVASSUK, hogy a vonal
+     * melyik út melyik szelvényén halad, és mibe ütközik.
+     *
+     * @param {object} be
+     * @param {Blob|File} [be.kep] a QR-kód képe
+     * @param {string} [be.link] a QR tartalma vagy a terv azonosítója
+     * @param {object} [be.jarmu] méretek: {width, height, csokkHeight, weight, axleLoad}
+     * @param {boolean} [be.meroallomasok] kérjük-e az útvonal menti mérőállomásokat
+     */
+    async engedelyUtvonal(be = {}) {
+      const { kep, link, jarmu = {}, meroallomasok: kellMero = true } = be;
+      const terv = kep ? await mag.kozutTervKeprol(kep) : await mag.kozutTerv(link);
+      if (!terv) return { hiba: 'a QR-kód nem a Közút útvonalára mutat' };
+      if (terv.hiba) return { hiba: terv.hiba, szoveg: terv.szoveg };
+
+      const szakaszok = mag.vonalSzakaszokra(terv.pts);
+      const akadaly = await mag.akadalyok(szakaszok, jarmu);
+      const vegek = {
+        indulo: await hatarNeve(terv.pts[0]),
+        cel: await hatarNeve(terv.pts[terv.pts.length - 1]),
+      };
+      const mero = kellMero ? await meroUtvonalon(terv.pts) : null;
+      return {
+        pts: terv.pts,
+        km: terv.km,
+        id: terv.id,
+        szoveg: terv.szoveg,
+        forras: 'kozut',
+        szakaszok,
+        akadalyok: akadaly.talalatok,
+        hiany: akadaly.hiany,
+        vegek,
+        meroallomasok: mero,
+      };
     },
 
     /**
