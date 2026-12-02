@@ -2590,8 +2590,25 @@ function szelvenySzoveg(meter) {
 const NAVITER_ALAP = 'https://naviter.kozut.hu';
 const NAVITER_IDOKORLAT_MS = 20000;
 
+let sajatAlap = null;
+
+/**
+ * Saját kiszolgáló beállítása a Közút-tervekhez.
+ *
+ * Erre akkor van szükség, ha a lapod máshonnan szolgál ki, mint ahonnan a
+ * Közút engedi a böngészős lekérdezést: ilyenkor a saját kiszolgálód
+ * továbbítja a kérést (a szerverek közt nincs CORS). A modul
+ * `<alap>/api/viewer/plan/<azonosító>` alakban kérdez.
+ *
+ * @param {string|null} cim pl. '/api/kozut'; üres érték visszaállítja
+ */
+function naviterAlapAllit(cim) {
+  sajatAlap = cim ? String(cim).replace(/\/+$/, '') : null;
+}
+
 /** Saját kiszolgáló is megadható (a próbák ezt használják). */
 function naviterAlap() {
+  if (sajatAlap) return sajatAlap;
   try { return localStorage.getItem('naviterUrl') || NAVITER_ALAP; } catch (_) { return NAVITER_ALAP; }
 }
 
@@ -4938,6 +4955,9 @@ function magMintavetel(pts, lepes = 40) {
  *   országos adatot — a `halozatBetoltes()`-sel adható meg saját állomány.
  * @property {object} [halozat] Már betöltött úthálózat átvétele (így nem
  *   lesz belőle két példány a memóriában).
+ * @property {string} [kozutAlap] Saját továbbító a Közút-tervekhez
+ *   (pl. '/api/kozut'), ha a böngészős lekérdezést a Közút nem engedi a
+ *   te lapodról.
  */
 
 /**
@@ -4947,7 +4967,11 @@ function magMintavetel(pts, lepes = 40) {
 async function utvonalMag(beallitas = {}) {
   const {
     online = true, naplo = () => {}, sajatHalozat = false, halozat: kapott = null,
+    kozutAlap = null,
   } = beallitas;
+  // Ha a Közút nem engedi a böngészőből a te lapodról a lekérdezést, a
+  // saját kiszolgálód továbbíthatja — itt adható meg az ő címe.
+  if (kozutAlap) naviterAlapAllit(kozutAlap);
   let halozat = kapott;
   let onlineBe = online;
 
@@ -5490,6 +5514,7 @@ export {
   formatSzelveny,
   onlineRouting,
   setOnlineRouting,
+  naviterAlapAllit,
   routeOnline,
   snapOnline,
   illesztOnline,

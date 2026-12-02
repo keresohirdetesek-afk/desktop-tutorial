@@ -176,6 +176,21 @@ await p.waitForFunction(() => window.__kesz, null, { timeout: 20000 });
   console.log(`   (M1 120+500 → ${r.a.lat.toFixed(5)}, ${r.a.lon.toFixed(5)})`);
 }
 
+/* ---------- 5d. saját továbbító a Közút-tervekhez (más eredetű lapnak) */
+{
+  const r = await p.evaluate(async () => {
+    // itt a 8093-as NÉMA kiszolgáló áll be „saját továbbítónak”: ha a mag
+    // tényleg oda fordul, időtúllépést kapunk — nem a valódi címet hívja
+    const sajat = await window.__utvonalMag({
+      halozat: null, sajatHalozat: true, kozutAlap: 'http://127.0.0.1:8092',
+    });
+    const jo = await sajat.kozutTerv('7ee6f724-eb16-4607-af2b-698eff0f737e');
+    return { pontok: jo && jo.pts && jo.pts.length, hiba: jo && jo.hiba };
+  });
+  ok(r.pontok > 2, 'a saját továbbítón át nem jött meg a terv: ' + JSON.stringify(r));
+  console.log(`   (saját továbbítón át: ${r.pontok} pont)`);
+}
+
 /* ------------------------------- 6. határátkelő és mérőállomás */
 {
   const r = await p.evaluate(async () => {

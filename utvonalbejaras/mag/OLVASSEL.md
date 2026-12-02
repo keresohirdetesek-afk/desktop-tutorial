@@ -3,13 +3,12 @@
 Ez az Útvonalbejárás útvonaltervező része, felület nélkül, önálló modulként.
 Más alkalmazás egy sorral behúzhatja — nem kell újraépítenie.
 
-Kipróbálni itt lehet: **[pelda.html](https://utvonalbejaras.hu/utvonalbejaras/mag/pelda.html)**
+Kipróbálni itt lehet: **[pelda.html](https://utvonalbejaras.hu/mag/pelda.html)**
 
-> **A cím miért ilyen hosszú?** A GitHub Pages jelenleg a tároló gyökerét
-> teszi közzé, ezért az app a `/utvonalbejaras/` alatt él. Ha a
-> *Settings → Pages → Source* átáll **„GitHub Actions”**-re, a kiadási
-> munkafolyamat az appot a gyökérbe teszi, és a mag rövidebb címen lesz:
-> `https://utvonalbejaras.hu/mag/utvonalmag.js`.
+> **Ha 404-et kapsz rá:** a GitHub Pages tíz percig gyorsítótárazza a
+> válaszait, a hibásat is. Egy kiadás után elsőre kapott 404 ennyi ideig
+> megmarad a böngésződben is — `?v=1`-gyel a cím végén azonnal látszik a
+> friss állapot.
 
 ## Mit tud
 
@@ -29,7 +28,7 @@ Kipróbálni itt lehet: **[pelda.html](https://utvonalbejaras.hu/utvonalbejaras/
 ## Betöltés
 
 ```js
-import { utvonalMag } from 'https://utvonalbejaras.hu/utvonalbejaras/mag/utvonalmag.js';
+import { utvonalMag } from 'https://utvonalbejaras.hu/mag/utvonalmag.js';
 
 const mag = await utvonalMag();
 ```
@@ -76,7 +75,7 @@ r.meroallomasok
 
 A `pts` sima `{lat, lon}` pontok. **A Naviter felületéből semmi nem jön** —
 se térkép, se csempe, se megjelenítés. Hogy mit rajzolsz belőle, a te
-dolgod; a [példa](https://utvonalbejaras.hu/utvonalbejaras/mag/pelda.html) egy
+dolgod; a [példa](https://utvonalbejaras.hu/mag/pelda.html) egy
 OpenStreetMap-alapú, saját vásznas térképre teszi
 (a `terkep.js` ~150 sor, szabadon átírható Leafletre vagy bármire).
 
@@ -200,6 +199,52 @@ mag.eov(lat, lon);              // EOV (EPSG:23700)
 mag.hossz(pts);                 // méter
 mag.forras();                   // a kötelező forrásmegjelölés szövege
 ```
+
+## Next.js, React, bármi — beillesztés
+
+A mag sima ES-modul, nincs build-lépése. Bundlerben (Next.js, Vite) a
+legegyszerűbb futásidőben behúzni, hogy a fordító ne akarja feloldani:
+
+```js
+// csak a böngészőben van értelme — Next.js-ben 'use client' komponensben
+const { utvonalMag } = await import(
+  /* webpackIgnore: true */ 'https://utvonalbejaras.hu/mag/utvonalmag.js'
+);
+const mag = await utvonalMag();
+```
+
+Ha nem akarsz külső címtől függeni: másold a csomagot a `public/mag/`
+mappába (`node eszkozok/mag-csomag.mjs --onallo public/mag`), és
+`await import(/* webpackIgnore: true */ '/mag/utvonalmag.js')`.
+
+### Ha a Közút nem engedi a böngészőből
+
+A NAP-adat és minden más bárhonnan megy (a kiszolgálónk `*`-ot ad
+CORS-ban). A **Közút Naviter** viszont nem minden eredetről engedi a
+lekérdezést — ha a böngésző konzoljában CORS-hibát látsz rá, a saját
+kiszolgálód továbbíthatja. Szerverek között nincs CORS, úgyhogy ez pár
+sor. Next.js-ben:
+
+```js
+// app/api/kozut/api/viewer/plan/[id]/route.js
+export async function GET(_req, { params }) {
+  const r = await fetch(
+    `https://naviter.kozut.hu/api/viewer/plan/${encodeURIComponent(params.id)}`,
+    { headers: { accept: 'application/json' } });
+  return new Response(await r.text(),
+    { status: r.status, headers: { 'content-type': 'application/json' } });
+}
+```
+
+majd a magnak megmondod, hogy oda menjen:
+
+```js
+const mag = await utvonalMag({ kozutAlap: '/api/kozut' });
+```
+
+Ettől kezdve a `kozutTerv()` és az `engedelyUtvonal()` a te kiszolgálódon
+át kérdez. A QR beolvasása ettől függetlenül a böngészőben történik — a
+kép nem megy sehova.
 
 ## Amit tudni kell
 

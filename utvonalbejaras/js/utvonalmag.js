@@ -32,7 +32,7 @@ import {
 } from './uthalozat.js';
 import { beepitettAdat } from './orszagos.js';
 import { szakaszAdat, szakaszInfo, utkozesek, szelvenySzoveg, szakaszAdatKeszult } from './szakaszadat.js';
-import { naviterTerv, naviterHivatkozas } from './naviter.js';
+import { naviterTerv, naviterHivatkozas, naviterAlapAllit } from './naviter.js';
 import { qrKepbol, qrVagolaprol, qrKamera, qrValasztassal } from './qr.js';
 import { snapOnline, routeOnline, illesztOnline } from './utvonalterv.js';
 import { utcaVonal } from './utcak.js';
@@ -87,6 +87,9 @@ function magMintavetel(pts, lepes = 40) {
  *   országos adatot — a `halozatBetoltes()`-sel adható meg saját állomány.
  * @property {object} [halozat] Már betöltött úthálózat átvétele (így nem
  *   lesz belőle két példány a memóriában).
+ * @property {string} [kozutAlap] Saját továbbító a Közút-tervekhez
+ *   (pl. '/api/kozut'), ha a böngészős lekérdezést a Közút nem engedi a
+ *   te lapodról.
  */
 
 /**
@@ -96,7 +99,11 @@ function magMintavetel(pts, lepes = 40) {
 export async function utvonalMag(beallitas = {}) {
   const {
     online = true, naplo = () => {}, sajatHalozat = false, halozat: kapott = null,
+    kozutAlap = null,
   } = beallitas;
+  // Ha a Közút nem engedi a böngészőből a te lapodról a lekérdezést, a
+  // saját kiszolgálód továbbíthatja — itt adható meg az ő címe.
+  if (kozutAlap) naviterAlapAllit(kozutAlap);
   let halozat = kapott;
   let onlineBe = online;
 

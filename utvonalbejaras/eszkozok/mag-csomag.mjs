@@ -58,7 +58,7 @@ const KIFELE = [
   'szakaszAdat', 'szakaszInfo', 'utkozesek', 'szelvenySzoveg',
   'hatarPont', 'hatarPontok', 'meroAllomasok', 'meroUtvonalon',
   'wgs84ToEov', 'eovToWgs84', 'formatEov', 'szelvenyMeters', 'formatSzelveny',
-  'onlineRouting', 'setOnlineRouting', 'routeOnline', 'snapOnline', 'illesztOnline',
+  'onlineRouting', 'setOnlineRouting', 'naviterAlapAllit', 'routeOnline', 'snapOnline', 'illesztOnline',
   'adatAlapAllit', 'adatUt',
 ];
 

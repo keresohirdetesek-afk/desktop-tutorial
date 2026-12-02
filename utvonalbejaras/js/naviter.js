@@ -18,8 +18,25 @@
 const NAVITER_ALAP = 'https://naviter.kozut.hu';
 const NAVITER_IDOKORLAT_MS = 20000;
 
+let sajatAlap = null;
+
+/**
+ * Saját kiszolgáló beállítása a Közút-tervekhez.
+ *
+ * Erre akkor van szükség, ha a lapod máshonnan szolgál ki, mint ahonnan a
+ * Közút engedi a böngészős lekérdezést: ilyenkor a saját kiszolgálód
+ * továbbítja a kérést (a szerverek közt nincs CORS). A modul
+ * `<alap>/api/viewer/plan/<azonosító>` alakban kérdez.
+ *
+ * @param {string|null} cim pl. '/api/kozut'; üres érték visszaállítja
+ */
+export function naviterAlapAllit(cim) {
+  sajatAlap = cim ? String(cim).replace(/\/+$/, '') : null;
+}
+
 /** Saját kiszolgáló is megadható (a próbák ezt használják). */
 function naviterAlap() {
+  if (sajatAlap) return sajatAlap;
   try { return localStorage.getItem('naviterUrl') || NAVITER_ALAP; } catch (_) { return NAVITER_ALAP; }
 }
 
