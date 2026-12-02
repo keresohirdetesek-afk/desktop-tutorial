@@ -109,3 +109,21 @@ ellenőrzi, hogy
 - a szerkesztő mind a hat módja koppintható, elég nagy, van ikonja, és a
   felirata elfér telefonon,
 - a kiválasztott mód halványan ki van emelve.
+
+## smoke-mag.mjs — a megosztható útvonaltervező mag
+
+A `mag/utvonalmag.js` az a csomag, amit más alkalmazás egy sorral behúz.
+A próba egy **üres lapot** tölt be (`probak/mag-pelda.html`), amin az
+appból semmi nincs — csak a mag, pontosan úgy, ahogy másik alkalmazásban
+lenne. Így az is kiderül, ha a mag véletlenül az app valamelyik részére
+támaszkodna. Amit végigmér:
+
+- elindul-e, betölti-e az országos szelvényadatot, és megvan-e mindkét
+  adatdátum meg a kötelező forrásmegjelölés,
+- koordinátából útszám és km szelvény,
+- szakaszlistából útvonal (a 81-es út 0–30 km-e),
+- QR-hivatkozás felismerése és a Közút tervének letöltése,
+- a nyomvonal szakaszokra bontása és az akadályellenőrzés,
+- határátkelők és mérőállomások,
+- EOV ⇄ WGS84 (az útszámkereső adatán ellenőrizve),
+- hálózat nélküli üzemmód.

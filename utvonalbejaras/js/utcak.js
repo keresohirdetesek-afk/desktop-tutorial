@@ -93,7 +93,7 @@ export function nevSzuro(nevek) {
 
 const UTCA_DEG = Math.PI / 180;
 
-function tavolsag(a, b) {
+function utcaTav(a, b) {
   const dLat = (b.lat - a.lat) * 110574;
   const dLon = (b.lon - a.lon) * 111320 * Math.cos(((a.lat + b.lat) / 2) * UTCA_DEG);
   return Math.hypot(dLat, dLon);
@@ -248,7 +248,7 @@ export function utcaVonalbol(data, nevek, honnan, hova) {
       if (a === b) continue;
       pont.set(a, { lat: g[i - 1].lat, lon: g[i - 1].lon });
       pont.set(b, { lat: g[i].lat, lon: g[i].lon });
-      const h = tavolsag(g[i - 1], g[i]);
+      const h = utcaTav(g[i - 1], g[i]);
       hozzaad(a, b, h);
       // az egyirányúságot szándékosan nem nézzük: a kísérő útvonalát
       // rajzoljuk, nem navigálunk — a táblák a helyszínen döntenek
@@ -265,7 +265,7 @@ export function utcaVonalbol(data, nevek, honnan, hova) {
   const legkozelebbi = (p) => {
     let best = null;
     for (const [kulcs, c] of pont) {
-      const t = tavolsag(p, c);
+      const t = utcaTav(p, c);
       if (!best || t < best.t) best = { kulcs, t, c };
     }
     return best;
@@ -278,7 +278,7 @@ export function utcaVonalbol(data, nevek, honnan, hova) {
   if (!ut) return { ...alap, hiba: 'nem-all-ossze' };
 
   // józansági próba: az átvezetés nem lehet sokszorosa a légvonalnak
-  const legvonal = Math.max(120, tavolsag(honnan, hova));
+  const legvonal = Math.max(120, utcaTav(honnan, hova));
   if (ut.hossz > legvonal * KERULO_SZOROZO) {
     return { ...alap, hiba: 'tul-hosszu', hossz: Math.round(ut.hossz) };
   }
@@ -307,7 +307,7 @@ export async function utcaVonal(atvezetes, honnan, hova) {
   // A kitérő sokkal hosszabb lehet, mint a két szakaszvég távolsága: Móron
   // az ipari utcák másfél kilométerre vannak a 81-estől, és egy szűk körből
   // épp azok maradtak ki. A névszűrő miatt a nagyobb kör sem drága.
-  const sugar = Math.min(MAX_SUGAR, Math.max(MIN_SUGAR, Math.round(tavolsag(honnan, hova) * 3)));
+  const sugar = Math.min(MAX_SUGAR, Math.max(MIN_SUGAR, Math.round(utcaTav(honnan, hova) * 3)));
   const hely = `${sugar},${kozep.lat.toFixed(6)},${kozep.lon.toFixed(6)}`;
   const szuro = nevSzuro(nevek);
 

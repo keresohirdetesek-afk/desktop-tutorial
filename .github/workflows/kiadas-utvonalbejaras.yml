@@ -56,6 +56,18 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      # A megosztható útvonaltervező magot mindig újracsomagoljuk a
+      # forrásokból, hogy a közzétett fájl biztosan azt tudja, amit az app.
+      - name: Útvonaltervező mag csomagolása
+        run: |
+          set -euo pipefail
+          elotte=$(sha1sum utvonalbejaras/mag/utvonalmag.js 2>/dev/null | cut -d' ' -f1 || echo "-")
+          node utvonalbejaras/eszkozok/mag-csomag.mjs
+          utana=$(sha1sum utvonalbejaras/mag/utvonalmag.js | cut -d' ' -f1)
+          if [ "$elotte" != "$utana" ]; then
+            echo "::warning::A tárolóban lévő mag/utvonalmag.js nem a mostani forrásokból készült — a kiadásba a frissen csomagolt került. Futtasd le: node utvonalbejaras/eszkozok/mag-csomag.mjs"
+          fi
+
       - name: Közzétehető csomag összeállítása
         run: |
           set -euo pipefail

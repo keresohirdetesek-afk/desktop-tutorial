@@ -8,7 +8,9 @@
 //
 // Forrás: Nemzeti Adathozzáférési Pont (NAP), CC BY 4.0.
 
-const SZAKASZ_FAJL = 'adatok/szakaszadatok.json';
+
+import { adatUt } from './adatalap.js';
+const SZAKASZ_FAJL = () => adatUt('szakaszadatok.json');
 
 let adat = null;
 let betoltes = null;
@@ -58,7 +60,7 @@ export async function szakaszAdat() {
   betoltes = (async () => {
     try {
       // az egyfájlos változatban az adat a lapba van sütve
-      adat = globalThis.__UB_SZAKASZ || await (await fetch(SZAKASZ_FAJL, { cache: 'no-cache' })).json();
+      adat = globalThis.__UB_SZAKASZ || await (await fetch(SZAKASZ_FAJL(), { cache: 'no-cache' })).json();
       indexel();
       return adat;
     } catch (_) {

@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Útvonaltervező mag — példa</title>
+<style>
+  :root {
+    --bg: #f6f7fa; --surface: #fff; --border: #e2e6ef; --text: #1a2232;
+    --muted: #6b7484; --accent: #f0a93c; --ok: #3f9d6a; --danger: #d9534f;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #121926; --surface: #1b2433; --border: #2d3850; --text: #e9edf4;
+      --muted: #98a3b5; --ok: #58c38c; --danger: #ea7472;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 20px 16px 48px; background: var(--bg); color: var(--text);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 820px; margin: 0 auto; }
+  h1 { font-size: 21px; margin: 0 0 4px; letter-spacing: -.02em; }
+  h2 { font-size: 15px; margin: 26px 0 8px; }
+  p.lead { color: var(--muted); margin: 0 0 20px; }
+  section {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 14px; margin-bottom: 14px;
+  }
+  label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 5px; }
+  textarea, input[type=text] {
+    width: 100%; font: inherit; color: inherit; background: var(--bg);
+    border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px;
+  }
+  textarea { min-height: 84px; resize: vertical; }
+  .sor { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+  button {
+    font: inherit; font-weight: 600; cursor: pointer; padding: 9px 14px;
+    border-radius: 10px; border: 1px solid var(--border); background: var(--surface);
+    color: var(--text);
+  }
+  button.fo { background: var(--accent); border-color: var(--accent); color: #3d2706; }
+  button:disabled { opacity: .5; cursor: default; }
+  pre {
+    margin: 10px 0 0; padding: 11px; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 10px; font-size: 12.5px; overflow: auto; max-height: 280px;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .allapot { font-size: 13px; color: var(--muted); }
+  .allapot.kesz { color: var(--ok); }
+  .allapot.baj { color: var(--danger); }
+  code { background: var(--bg); padding: 1px 5px; border-radius: 5px; font-size: 13px; }
+  footer { color: var(--muted); font-size: 12.5px; margin-top: 24px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Útvonaltervező mag — példa</h1>
+  <p class="lead">
+    Ez az oldal semmit nem tartalmaz az Útvonalbejárásból, csak behúzza a magot
+    egyetlen sorral. Pontosan így használható másik alkalmazásban is.
+  </p>
+
+  <section>
+    <h2 style="margin-top:0">1. Betöltés</h2>
+    <pre id="kod">import { utvonalMag } from './utvonalmag.js';
+const mag = await utvonalMag();</pre>
+    <p class="allapot" id="allapot">Indul…</p>
+  </section>
+
+  <section>
+    <h2 style="margin-top:0">2. QR-kód → a Közút saját útvonala</h2>
+    <label for="qr">Az engedélyen lévő QR-kód képe (fotó vagy képernyőkép)</label>
+    <input type="file" id="qr" accept="image/*">
+    <div class="sor">
+      <button id="qr-kamera">Beolvasás kamerával</button>
+      <span class="allapot" id="qr-allapot"></span>
+    </div>
+    <pre id="qr-ki" hidden></pre>
+  </section>
+
+  <section>
+    <h2 style="margin-top:0">3. Szakaszlista → útvonal</h2>
+    <label for="lista">Az engedély szakaszai</label>
+    <textarea id="lista">Induló állomás: Hegyeshalom-határ(BE)
+M1 172 -> 106 km
+M0 1 -> 23 km
+M5 23 -> 102 km
+Célállomás: Nagylak ap. határ (KI)</textarea>
+    <div class="sor">
+      <button class="fo" id="epit">Útvonal összeállítása</button>
+      <span class="allapot" id="lista-allapot"></span>
+    </div>
+    <pre id="lista-ki" hidden></pre>
+  </section>
+
+  <section>
+    <h2 style="margin-top:0">4. Koordináta → útszám és km szelvény</h2>
+    <div class="sor">
+      <input type="text" id="koord" value="47.376131, 18.190796" style="max-width:260px">
+      <button id="hol">Megnézem</button>
+    </div>
+    <pre id="hol-ki" hidden></pre>
+  </section>
+
+  <section>
+    <h2 style="margin-top:0">5. Elfér a szerelvény?</h2>
+    <p class="allapot">Az előző pontban összeállított útvonalra, 4,5 m magas és 80 t tömegű szerelvénnyel.</p>
+    <div class="sor">
+      <button id="akad" disabled>Ellenőrzés</button>
+      <span class="allapot" id="akad-allapot"></span>
+    </div>
+    <pre id="akad-ki" hidden></pre>
+  </section>
+
+  <footer id="forras"></footer>
+</main>
+
+<script type="module">
+import { utvonalMag } from './utvonalmag.js';
+
+const $ = (s) => document.querySelector(s);
+const ir = (hova, adat) => {
+  const n = $(hova);
+  n.hidden = false;
+  n.textContent = typeof adat === 'string' ? adat : JSON.stringify(adat, null, 2);
+};
+const allapot = (hova, szoveg, fajta = '') => {
+  const n = $(hova);
+  n.textContent = szoveg;
+  n.className = 'allapot' + (fajta ? ' ' + fajta : '');
+};
+
+let mag = null;
+let utvonal = null;
+
+try {
+  const t0 = performance.now();
+  mag = await utvonalMag({ naplo: (m) => allapot('#allapot', m) });
+  const info = mag.halozatInfo();
+  const sz = await mag.szakaszAdatInfo();
+  allapot('#allapot', info
+    ? `Kész ${Math.round(performance.now() - t0)} ms alatt — ${info.utak} út, `
+      + `${info.szakaszok.toLocaleString('hu')} szelvény (${info.keszult || '?'}) · `
+      + `hidak, korlátozások: ${sz.keszult || '?'}`
+    : 'Nincs betöltött úthálózati adat.', info ? 'kesz' : 'baj');
+  $('#forras').textContent = mag.forras();
+} catch (e) {
+  allapot('#allapot', 'Nem indult el: ' + e.message, 'baj');
+}
+
+/* ------------------------------------------------------------- QR */
+$('#qr').addEventListener('change', async (e) => {
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  allapot('#qr-allapot', 'Kiolvasás…');
+  const r = await mag.kozutTervKeprol(f);
+  if (r.hiba) { allapot('#qr-allapot', r.hiba, 'baj'); return; }
+  allapot('#qr-allapot', `${r.km} km, ${r.pts.length} pont`, 'kesz');
+  ir('#qr-ki', { km: r.km, pontok: r.pts.length, link: r.szoveg, elso3: r.pts.slice(0, 3) });
+});
+
+$('#qr-kamera').addEventListener('click', async () => {
+  allapot('#qr-allapot', 'Kamera…');
+  const q = await mag.qrKamera();
+  if (!q) { allapot('#qr-allapot', 'megszakítva'); return; }
+  if (q.hiba) { allapot('#qr-allapot', q.hiba, 'baj'); return; }
+  const terv = await mag.kozutTerv(q.szoveg);
+  if (!terv) { allapot('#qr-allapot', 'nem a Közút útvonalára mutat', 'baj'); ir('#qr-ki', q.szoveg); return; }
+  allapot('#qr-allapot', `${terv.km} km, ${terv.pts.length} pont`, 'kesz');
+  ir('#qr-ki', { km: terv.km, pontok: terv.pts.length, link: q.szoveg });
+});
+
+/* ------------------------------------------------- szakaszlistából */
+$('#epit').addEventListener('click', async () => {
+  allapot('#lista-allapot', 'Összeállítás…');
+  try {
+    const r = await mag.szelvenyekbol($('#lista').value);
+    if (!r) { allapot('#lista-allapot', 'nincs úthálózati adat', 'baj'); return; }
+    utvonal = r.pts;
+    $('#akad').disabled = !utvonal.length;
+    allapot('#lista-allapot', `${r.km} km, ${r.pts.length} pont`, 'kesz');
+    ir('#lista-ki', {
+      km: r.km,
+      pontok: r.pts.length,
+      szakaszok: r.szakaszok.length,
+      kihagyott: r.kihagyott,
+      indulo: r.indulo,
+      cel: r.cel,
+      vegpontok: r.vegpontok,
+      hiany: r.hiany,
+    });
+  } catch (e) {
+    allapot('#lista-allapot', e.message, 'baj');
+  }
+});
+
+/* -------------------------------------------------- pont → szelvény */
+$('#hol').addEventListener('click', async () => {
+  const [lat, lon] = $('#koord').value.split(/[,;\s]+/).map(Number);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) { ir('#hol-ki', 'Hibás koordináta.'); return; }
+  const r = await mag.szakaszLeirasPonthoz(lat, lon);
+  ir('#hol-ki', r || 'Ezen a ponton nincs országos közút az adatban.');
+});
+
+/* ------------------------------------------------------- akadályok */
+$('#akad').addEventListener('click', async () => {
+  allapot('#akad-allapot', 'Ellenőrzés…');
+  const r = await mag.akadalyok(utvonal, { height: 4.5, weight: 80, width: 3, axleLoad: 10 });
+  allapot('#akad-allapot', `${r.talalatok.length} találat, ${r.szakaszok.length} szakasz`,
+    r.talalatok.length ? 'baj' : 'kesz');
+  ir('#akad-ki', {
+    szakaszok: r.szakaszok,
+    hiany: r.hiany,
+    talalatok: r.talalatok.slice(0, 20),
+  });
+});
+</script>
+</body>
+</html>

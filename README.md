@@ -26,6 +26,20 @@ mind visszakereshetően, offline, a készüléken tárolva.
 ➡️ **[utvonalbejaras/](utvonalbejaras/)** — leírás, indítás és használat:
 [utvonalbejaras/README.md](utvonalbejaras/README.md)
 
+### Útvonaltervező mag — más alkalmazásnak
+
+Az útvonaltervezés (QR-kód az engedélyről, a Közút saját útvonala, NAP
+szelvényadat, hidak és korlátozások, határátkelők) önálló modulként is
+elérhető, felület nélkül. Más alkalmazás egyetlen sorral behúzhatja:
+
+```js
+import { utvonalMag } from 'https://www.utvonalbejaras.hu/mag/utvonalmag.js';
+const mag = await utvonalMag();
+```
+
+➡️ **[utvonalbejaras/mag/OLVASSEL.md](utvonalbejaras/mag/OLVASSEL.md)** — API, példák
+· [működő példa](https://www.utvonalbejaras.hu/mag/pelda.html)
+
 ---
 
 ## Éles használat: GitHub Pages

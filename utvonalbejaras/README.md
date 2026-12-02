@@ -1,5 +1,9 @@
 # Útvonalbejárás
 
+> **Más alkalmazásnak:** az útvonaltervezés (QR-kód, a Közút saját
+> útvonala, NAP szelvényadat, hidak és korlátozások) önálló, felület
+> nélküli modulként is elérhető — lásd [mag/OLVASSEL.md](mag/OLVASSEL.md).
+
 Önálló, telepíthető webalkalmazás (PWA) **túlméretes szállítmány útvonalbejárásához**.
 A megadott útvonalon haladva rögzíti a nyomvonalat, fotókat készít, a fotókra
 rajzolhat, méreteket írhat be, **halvány útirány-nyilat** húzhat, és

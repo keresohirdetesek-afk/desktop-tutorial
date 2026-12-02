@@ -21,18 +21,18 @@ import { setTilesEnabled, onTileLoad, cachedTileCount, clearTileCache } from './
 import { MapView } from './terkepnezet.js';
 import {
   pointOnRoad, findPlace, lookupRoad, routeBetween, szelvenyMeters, formatSzelveny,
-  parseKijeloltUtvonal, utvonalSzelvenyekbol, utvonalEgyUton,
+  utvonalSzelvenyekbol, utvonalEgyUton,
 } from './uthalozat.js';
 import { eovToWgs84, formatEov } from './eov.js';
 import { onlineRouting, setOnlineRouting, snapOnline, routeOnline, illesztOnline } from './utvonalterv.js';
 import { lookupOsm } from './utadat.js';
-import { utcaVonal } from './utcak.js';
 import { hatarPont, hatarPontok, meroUtvonalon, meroAllomasok } from './hatarpont.js';
 import { naviterTerv } from './naviter.js';
 import { buildReport } from './report.js';
 import { buildMapPage } from './terkepfajl.js';
 import { KozutDocs } from './kozut.js';
 import { beepitettAdat } from './orszagos.js';
+import { utvonalMag } from './utvonalmag.js';
 import {
   szakaszAdat, szakaszInfo, utkozesek, szelvenySzoveg, szakaszAdatKeszult,
   hidakSzakaszon, korlatozasokSzakaszon, teherbirasTonna,
@@ -1145,54 +1145,6 @@ async function hatarNeve(pont) {
   return best && best.t < 1000 ? best.h.nev : null;
 }
 
-/**
- * Az útvonal két vége az engedély állomásnevei szerint.
- *
- * Az ÚVR helynevéhez (pl. „Hegyeshalom-határ(BE)”) tartozó koordinátát a
- * beépített határátkelő-listából vesszük. Ha a megrajzolt vonal nem ott
- * kezdődik vagy végződik, a hiányzó részt hozzátesszük — valódi úton, ha
- * az online kiegészítés megengedi, különben egyenessel.
- *
- * @returns {Promise<Array>} mit találtunk és mit tettünk hozzá
- */
-async function allomasokRa(alap, indulo, cel) {
-  const ki = [];
-  if (!alap.pts.length) return ki;
-
-  const vegek = [
-    { fajta: 'indulo', nev: indulo, pont: alap.pts[0] },
-    { fajta: 'cel', nev: cel, pont: alap.pts[alap.pts.length - 1] },
-  ];
-  for (const v of vegek) {
-    if (!v.nev) continue;
-    const hp = await hatarPont(v.nev);
-    if (!hp) { ki.push({ ...v, ismeretlen: true }); continue; }
-    const tav = Math.round(trackLength([{ lat: hp.lat, lon: hp.lon }, v.pont]));
-    const jel = { fajta: v.fajta, nev: v.nev, cim: hp.nev, lat: hp.lat, lon: hp.lon, tav, mero: !!hp.mero };
-
-    // 300 méteren belül nincs mit tenni: ez ugyanaz a hely
-    if (tav > 300) {
-      let szakasz = null;
-      if (onlineRouting()) {
-        const terv = v.fajta === 'indulo'
-          ? await routeOnline({ lat: hp.lat, lon: hp.lon }, v.pont)
-          : await routeOnline(v.pont, { lat: hp.lat, lon: hp.lon });
-        if (terv && terv.length) szakasz = terv;
-      }
-      const vonal = v.fajta === 'indulo'
-        ? [{ lat: hp.lat, lon: hp.lon }, ...(szakasz || [])]
-        : [...(szakasz || []), { lat: hp.lat, lon: hp.lon }];
-      if (v.fajta === 'indulo') alap.pts.unshift(...vonal);
-      else alap.pts.push(...vonal);
-      jel.hozzaadva = Math.round(trackLength(v.fajta === 'indulo'
-        ? [...vonal, v.pont] : [v.pont, ...vonal]));
-      jel.uton = !!szakasz;
-    }
-    ki.push(jel);
-  }
-  return ki;
-}
-
 /** A térképre kirakott akadályjelek (a bejárásban eltéve), a pipákkal együtt. */
 function akadalyJelek() {
   const s = state.session;
@@ -1966,93 +1918,15 @@ async function openTrackEditor() {
         roadNet = res && res.net ? res.net : null;
         return !!roadNet;
       },
+      /**
+       * A Közút által kijelölt útvonal (útszám + szelvénytartomány lista)
+       * kirajzolása. A logika a tervező magban van (js/utvonalmag.js), hogy
+       * más alkalmazás is ugyanazt kapja — itt csak a betöltött hálózatot
+       * és az online kapcsoló állását adjuk át neki.
+       */
       kijelolt: async (szoveg) => {
-        const net = await roadNetwork();
-        if (!net) return null;
-        const { szakaszok, kihagyott, indulo, cel } = parseKijeloltUtvonal(szoveg);
-        if (!szakaszok.length) {
-          return { pts: [], reszek: [], hiany: [], szakaszok, kihagyott, utcasok: [], indulo, cel };
-        }
-        const alap = utvonalSzelvenyekbol(net, szakaszok);
-
-        // Belterületi átvezetés utcanevekkel („Mór, Ipar u. - Hammerstein u. …”).
-        // Ezek nincsenek benne az országos szelvényadatban, ezért nyílt
-        // térképadatból (OSM) kérjük le — ha az online kiegészítés megengedi.
-        const utcasAtvezetes = [];
-        for (let i = alap.reszek.length - 1; i >= 0; i--) {
-          const r = alap.reszek[i];
-          if (!r.utcak || !r.kezdet) continue;
-          const honnan = alap.pts[r.kezdet - 1];
-          const hova = alap.pts[r.kezdet];
-          const jelentes = {
-            telepules: r.utcak.telepules,
-            nevek: r.utcak.nevek,
-            ut: r.ut,
-            // a hiányzó átvezetés két vége: ide lehet utólag kézzel rajzolni
-            hol: honnan,
-            hova,
-            megrajzolva: false,
-            hossz: 0,
-            talalt: [],
-          };
-          if (onlineRouting() && honnan && hova) {
-            try {
-              const vonal = await utcaVonal(r.utcak, honnan, hova);
-              if (vonal && vonal.pts && vonal.pts.length > 1) {
-                alap.pts.splice(r.kezdet, 0, ...vonal.pts);
-                jelentes.megrajzolva = true;
-                jelentes.hossz = vonal.hossz;
-                jelentes.talalt = vonal.utcak;
-              } else if (vonal) {
-                // miért nem sikerült — ebből tudja a felhasználó, mit tegyen
-                jelentes.oka = vonal.hiba;
-                jelentes.miert = vonal.miert || '';
-                jelentes.talalt = vonal.talalt || [];
-                jelentes.hianyzo = vonal.hianyzo || [];
-                // Ha a megnevezett utcák nem jöttek össze, legalább valódi
-                // utakon menjen át a belterületen, ne egyenesben a házak
-                // között. Ez az útvonaltervező útja, nem feltétlenül a
-                // listában megadott utcasor — ezért külön jelezzük.
-                const terv = await routeOnline(honnan, hova);
-                if (terv && terv.length) {
-                  alap.pts.splice(r.kezdet, 0, ...terv);
-                  jelentes.tervezett = true;
-                  jelentes.hossz = Math.round(trackLength([honnan, ...terv, hova]));
-                }
-              }
-            } catch (_) { jelentes.oka = 'nincs-valasz'; }
-          }
-          utcasAtvezetes.push(jelentes);
-        }
-        utcasAtvezetes.reverse();
-
-        // A szelvényadatban nincsenek csomópontok, ezért a szakaszok között
-        // maradhat pár kilométeres egyenes. Ha az online kiegészítés be van
-        // kapcsolva, ezeket a hézagokat valódi úton vezetjük át.
-        let onlineKitoltes = 0;
-        if (onlineRouting() && alap.pts.length > 1) {
-          const ki = [alap.pts[0]];
-          for (let i = 1; i < alap.pts.length; i++) {
-            const elozo = alap.pts[i - 1];
-            const most = alap.pts[i];
-            if (trackLength([elozo, most]) > 2000) {
-              try {
-                const mid = await routeOnline(elozo, most);
-                if (mid && mid.length) { ki.push(...mid); onlineKitoltes += 1; }
-              } catch (_) { /* marad az egyenes */ }
-            }
-            ki.push(most);
-          }
-          alap.pts = ki;
-        }
-        // Az engedély két vége: az ÚVR helynevéhez tartozó koordináta.
-        // Ha az útvonal nem ott kezdődik (vagy végződik), odáig kiegészítjük.
-        const vegpontok = await allomasokRa(alap, indulo, cel);
-
-        return {
-          ...alap, onlineKitoltes, szakaszok, kihagyott, indulo, cel, vegpontok,
-          utcasok: utcasAtvezetes, online: onlineRouting(),
-        };
+        const m = await magPeldany();
+        return m ? m.szelvenyekbol(szoveg) : null;
       },
     },
     onApply: async ({ updated, deleted, drawn, utvonal }) => {
@@ -3360,6 +3234,29 @@ async function resolvePlace(text) {
     if (place) return place;
   }
   return null;
+}
+
+/**
+ * Az útvonaltervező mag példánya.
+ *
+ * A tervezés logikája (szelvénylistából vonal, csomóponti és belterületi
+ * átvezetés, az állomásokig kiegészítés) a `js/utvonalmag.js`-ben van, és
+ * onnan készül a más alkalmazásoknak szóló csomag is. Így az app és a
+ * megosztott mag nem tud szétcsúszni.
+ *
+ * A betöltött úthálózatot átadjuk neki, hogy ne legyen belőle két példány.
+ */
+let magInstance = null;
+async function magPeldany() {
+  const net = await roadNetwork();
+  if (!net) return null;
+  if (!magInstance) {
+    magInstance = await utvonalMag({ halozat: net, online: onlineRouting() });
+  } else {
+    magInstance.halozatAtvetel(net);
+  }
+  magInstance.online.allit(onlineRouting());
+  return magInstance;
 }
 
 /** A betöltött úthálózati adat (ha van) — a helykereséshez. */

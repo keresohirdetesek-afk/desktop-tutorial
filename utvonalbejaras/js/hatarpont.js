@@ -12,7 +12,9 @@
 //
 // Forrás: ÚVR E-Office helykereső (Magyar Közút).
 
-const ALLOMANY = 'adatok/hataratkelok.json';
+
+import { adatUt } from './adatalap.js';
+const ALLOMANY = () => adatUt('hataratkelok.json');
 
 let hatarAdat = null;
 let hatarToltes = null;
@@ -48,7 +50,7 @@ export async function hatarPontok() {
     hatarToltes = (async () => {
       try {
         if (globalThis.__UB_HATAR) { hatarAdat = globalThis.__UB_HATAR; return hatarAdat; }
-        const res = await fetch(ALLOMANY);
+        const res = await fetch(ALLOMANY());
         if (!res.ok) return null;
         const j = await res.json();
         hatarAdat = j && Array.isArray(j.pontok) ? j : null;
@@ -101,7 +103,7 @@ export async function hatarPont(nev) {
 
 // A túlsúlyos szerelvénynek itt meg kell állnia, ezért menet közben is
 // tudni kell, hol a következő. Ugyanabból a forrásból (ÚVR) valók.
-const MERO_ALLOMANY = 'adatok/meroallomasok.json';
+const MERO_ALLOMANY = () => adatUt('meroallomasok.json');
 let meroAdat = null;
 let meroToltes = null;
 
@@ -112,7 +114,7 @@ export async function meroAllomasok() {
     meroToltes = (async () => {
       try {
         if (globalThis.__UB_MERO) { meroAdat = globalThis.__UB_MERO; return meroAdat; }
-        const res = await fetch(MERO_ALLOMANY);
+        const res = await fetch(MERO_ALLOMANY());
         if (!res.ok) return null;
         const j = await res.json();
         meroAdat = j && Array.isArray(j.pontok) ? j : null;

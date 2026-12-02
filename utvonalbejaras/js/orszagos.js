@@ -11,9 +11,10 @@
 // Forrás: Nemzeti Adathozzáférési Pont (NAP), CC BY 4.0.
 
 import { buildNetwork } from './uthalozat.js';
+import { adatUt } from './adatalap.js';
 import * as db from './db.js';
 
-const FAJL = 'adatok/szelvenyjelek.json';
+const FAJL = () => adatUt('szelvenyjelek.json');
 
 // A feldolgozó változata. Ha itt emelünk, a készüléken lévő adat egyszer
 // újraépül — akkor is, ha maga a NAP-állomány nem változott. (2: pályakód
@@ -70,7 +71,7 @@ export async function beepitettAdat(progress = () => {}) {
     if (globalThis.__UB_SZELVENY) {
       adat = globalThis.__UB_SZELVENY;
     } else {
-      const res = await fetch(FAJL, { cache: 'no-cache' });
+      const res = await fetch(FAJL(), { cache: 'no-cache' });
       if (!res.ok) throw new Error('HTTP ' + res.status);
       adat = await res.json();
     }
