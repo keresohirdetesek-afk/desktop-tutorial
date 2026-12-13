@@ -1668,7 +1668,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 @keyframes kiemel { 50% { outline-color: transparent; } }
 
 /* Választó lap: egy koppintás, nem legördülő + OK */
-.valaszto { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 4px; }
+.valaszto { display: flex; flex-direction: column; gap: 7px; margin: 9px 0 4px; }
 .valaszto-gomb {
   display: flex;
   flex-direction: column;
@@ -1677,7 +1677,19 @@ button, input, select, textarea { font: inherit; color: inherit; }
   text-align: left;
   padding: 12px 14px;
 }
-.valaszto-gomb.ikonos { display: flex; align-items: center; gap: 13px; text-align: left; }
+/* Ikonos kártya: ikon felül, alatta a cím és a magyarázat — minden sor
+   középre zárva. (Korábban `text-align: left` volt, de `flex-direction`
+   nélkül, ezért a doboz középre került, a szöveg viszont balra állt
+   benne: felemás volt.) */
+.valaszto-gomb.ikonos {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  text-align: center;
+  padding: 11px 12px 12px;
+}
+.valaszto-gomb.ikonos .valaszto-szoveg { align-items: center; text-align: center; }
 .valaszto-gomb.kiemelt {
   border-color: color-mix(in srgb, var(--accent) 60%, var(--border));
   background: color-mix(in srgb, var(--accent) 9%, var(--surface));
@@ -1686,20 +1698,21 @@ button, input, select, textarea { font: inherit; color: inherit; }
   flex: none;
   display: grid;
   place-items: center;
-  width: 52px;
-  height: 52px;
-  border-radius: 14px;
-  font-size: 27px;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  font-size: 21px;
   line-height: 1;
   background: var(--surface-2);
   border: 1px solid var(--border);
 }
+.valaszto-ikon .ik { width: 20px; height: 20px; }
 .valaszto-gomb.kiemelt .valaszto-ikon {
   background: color-mix(in srgb, var(--accent) 22%, var(--surface));
   border-color: color-mix(in srgb, var(--accent) 45%, transparent);
 }
 .valaszto-szoveg { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
-.valaszto-cim { font-weight: 650; font-size: 15.5px; }
+.valaszto-cim { font-weight: 650; font-size: 15px; }
 .valaszto-alcim { font-size: 12.5px; color: var(--muted); font-weight: 400; }
 
 /* Térkép az elem adatlapján — a lap alsó fele eddig üresen állt */

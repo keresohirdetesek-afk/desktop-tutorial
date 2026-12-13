@@ -500,35 +500,40 @@ async function utvonalVarazslo(nyissonTerkepet = true) {
 
   const valasz = await choose({
     title: 'Van a Magyar Közúttól kapott útvonal?',
-    text: 'Ha megkapta az engedélyben a szakaszlistát (útszám + km szelvény), '
-      + 'másolja be — magától megrajzolom a térképen.',
+    text: 'Megrajzolom a térképen.',
     options: [
       {
-        value: 'kozut',
-        emoji: '📋',
+        value: 'qr',
+        ikon: 'qr',
         kiemelt: true,
-        label: 'Igen, bemásolom a listát',
-        hint: 'Soronként egy szakasz: „51 179 -> 159 km”. A többi sort kihagyom.',
+        label: 'QR-kód beolvasása',
+        hint: 'Ez a legjobb: a Közút saját vonala, valódi utakon.',
+      },
+      {
+        value: 'kozut',
+        ikon: 'jegyzet',
+        label: 'Szakaszlista bemásolása',
+        hint: 'Soronként egy szakasz: „51 179 -> 159 km”.',
       },
       {
         value: 'rajz',
-        emoji: '✏️',
-        label: 'Nem, magam tervezem meg',
+        ikon: 'rajz',
+        label: 'Magam tervezem meg',
         hint: 'A térképen koppintva, az utat követve.',
       },
-      {
-        value: 'kesobb',
-        emoji: '⏱️',
-        label: 'Később döntöm el',
-        hint: 'Most csak létrehozom a bejárást.',
-      },
+      // Négy kártya telefonon már nem fér ki, és a negyedik („Később
+      // döntöm el”) ugyanazt adta, mint a „Most nem”: a bejárás elkészül,
+      // a döntés marad későbbre. A bejárás lapján ott a kiemelt
+      // „Útvonal szerkesztése” gomb, azzal bármikor folytatható.
     ],
     cancelText: 'Most nem',
   });
 
-  if (valasz === 'kozut') {
+  if (valasz === 'qr' || valasz === 'kozut') {
     if (!(await szerkesztoNyit())) return;
-    await trackEditor.kijeloltUtvonal();
+    // a QR-t választónál ki is hagyjuk a párbeszédet: rögtön a kamera
+    // indul, és ha az nem megy, ott a beillesztős ablak
+    await trackEditor.kijeloltUtvonal('', valasz === 'qr' ? 'qr-kamera' : '');
     await akadalyVarazslo();
     return;
   }
@@ -566,13 +571,13 @@ async function akadalyVarazslo() {
     options: [
       {
         value: 'jelol',
-        emoji: '🗺️',
+        ikon: 'terkep',
         kiemelt: true,
         label: 'Igen, és jelölés a térképen',
         hint: 'A szűk helyek ⚠ jelet kapnak a térképen is.',
       },
-      { value: 'csak', emoji: '⚠️', label: 'Csak a lista', hint: 'A térképet nem jelölöm meg.' },
-      { value: 'nem', emoji: '⏭️', label: 'Most nem', hint: 'Később az „Elfér a szerelvény?” gombbal.' },
+      { value: 'csak', ikon: 'jegyzet', label: 'Csak a lista', hint: 'A térképet nem jelölöm meg.' },
+      { value: 'nem', ikon: 'elore', label: 'Most nem', hint: 'Később az „Elfér a szerelvény?” gombbal.' },
     ],
     cancelText: 'Most nem',
   });

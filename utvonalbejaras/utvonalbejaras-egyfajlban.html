@@ -1684,7 +1684,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 @keyframes kiemel { 50% { outline-color: transparent; } }
 
 /* Választó lap: egy koppintás, nem legördülő + OK */
-.valaszto { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 4px; }
+.valaszto { display: flex; flex-direction: column; gap: 7px; margin: 9px 0 4px; }
 .valaszto-gomb {
   display: flex;
   flex-direction: column;
@@ -1693,7 +1693,19 @@ button, input, select, textarea { font: inherit; color: inherit; }
   text-align: left;
   padding: 12px 14px;
 }
-.valaszto-gomb.ikonos { display: flex; align-items: center; gap: 13px; text-align: left; }
+/* Ikonos kártya: ikon felül, alatta a cím és a magyarázat — minden sor
+   középre zárva. (Korábban `text-align: left` volt, de `flex-direction`
+   nélkül, ezért a doboz középre került, a szöveg viszont balra állt
+   benne: felemás volt.) */
+.valaszto-gomb.ikonos {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  text-align: center;
+  padding: 11px 12px 12px;
+}
+.valaszto-gomb.ikonos .valaszto-szoveg { align-items: center; text-align: center; }
 .valaszto-gomb.kiemelt {
   border-color: color-mix(in srgb, var(--accent) 60%, var(--border));
   background: color-mix(in srgb, var(--accent) 9%, var(--surface));
@@ -1702,20 +1714,21 @@ button, input, select, textarea { font: inherit; color: inherit; }
   flex: none;
   display: grid;
   place-items: center;
-  width: 52px;
-  height: 52px;
-  border-radius: 14px;
-  font-size: 27px;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  font-size: 21px;
   line-height: 1;
   background: var(--surface-2);
   border: 1px solid var(--border);
 }
+.valaszto-ikon .ik { width: 20px; height: 20px; }
 .valaszto-gomb.kiemelt .valaszto-ikon {
   background: color-mix(in srgb, var(--accent) 22%, var(--surface));
   border-color: color-mix(in srgb, var(--accent) 45%, transparent);
 }
 .valaszto-szoveg { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
-.valaszto-cim { font-weight: 650; font-size: 15.5px; }
+.valaszto-cim { font-weight: 650; font-size: 15px; }
 .valaszto-alcim { font-size: 12.5px; color: var(--muted); font-weight: 400; }
 
 /* Térkép az elem adatlapján — a lap alsó fele eddig üresen állt */
@@ -2011,6 +2024,8 @@ body.modal-open #toast {
   <symbol id="ik-ut" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 3.5 5 20.5M16.5 3.5 19 20.5"/><path d="M12 4.5v3M12 10.5v3M12 16.5v3"/></symbol>
   <symbol id="ik-letoltes" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M4.5 19.5h15"/></symbol>
   <symbol id="ik-mappa" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 6.5h5.6l2 2.6h9.4V19a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="ik-qr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1"/><path d="M14 14h3v3h-3zM20.5 14v3M14 20.5h6.5"/></symbol>
+  <symbol id="ik-ora" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12.5" r="8"/><path d="M12 8v4.5l3 2"/></symbol>
   <symbol id="ik-vasut" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 3.5v17M15.5 3.5v17"/><path d="M5.5 7.5h13M5.5 12h13M5.5 16.5h13"/></symbol>
   <symbol id="ik-bezar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 5.5 18.5 18.5M18.5 5.5 5.5 18.5"/></symbol>
 </svg>
@@ -2894,15 +2909,17 @@ function choose({ title, text, options = [], cancelText = 'Mégse' }) {
 
     for (const o of options) {
       // nagy, ikonos kártya: egy pillantásra látszik, mi mit csinál
-      const ikon = o.ikon
-        ? el('span', { class: 'valaszto-ikon', html: o.ikon })
+      // `ikon`: név a lap ikonkészletéből; `emoji`: a régebbi hívókhoz
+      // nem `ikon`: az elfedné a modul `ikon()` függvényét
+      const ikonElem = o.ikon
+        ? el('span', { class: 'valaszto-ikon' }, [ikon(o.ikon)])
         : (o.emoji ? el('span', { class: 'valaszto-ikon', text: o.emoji }) : null);
       lista.appendChild(el('button', {
-        class: 'btn ghost valaszto-gomb' + (ikon ? ' ikonos' : '') + (o.kiemelt ? ' kiemelt' : ''),
+        class: 'btn ghost valaszto-gomb' + (ikonElem ? ' ikonos' : '') + (o.kiemelt ? ' kiemelt' : ''),
         type: 'button',
         onclick: () => close(o.value),
       }, [
-        ikon,
+        ikonElem,
         el('span', { class: 'valaszto-szoveg' }, [
           el('span', { class: 'valaszto-cim', text: o.label }),
           o.hint ? el('span', { class: 'valaszto-alcim', text: o.hint }) : null,
@@ -15766,7 +15783,15 @@ class TrackEditor {
     toast(ok ? 'Kész. Próbálja újra a beolvasást.' : 'Nem sikerült visszaállítani.', ok ? 'info' : 'error');
   }
 
-  async kijeloltUtvonal(kezdoSzoveg = '') {
+  /**
+   * A Közút útvonalának beolvasása.
+   *
+   * @param {string} [kezdoSzoveg] amit a mezőbe előre beírunk
+   * @param {string} [indit] ha 'qr-kamera' vagy 'qr', a párbeszéd
+   *   kihagyásával rögtön a QR-olvasó indul — a vezetett indulás innen
+   *   küldi ide azt, aki a QR-t választotta
+   */
+  async kijeloltUtvonal(kezdoSzoveg = '', indit = '') {
     if (!this.road || !this.road.kijelolt) {
       toast('Ehhez az országos úthálózati adat kell — töltse újra az oldalt, '
         + 'és próbálja újra.', 'error');
@@ -15791,7 +15816,7 @@ class TrackEditor {
 
     // Telefonon a felugró billentyűzet elfedi a mezőt, ha hosszú a leírás:
     // ezért csak egy sor marad kint, a többi lenyitható.
-    const res = await modal({
+    const res = indit || await modal({
       title: 'A Közút által kijelölt útvonal',
       text: 'Olvassa be a QR-kódot, vagy illessze be a linkjét.',
       fields: [{
@@ -17188,35 +17213,40 @@ async function utvonalVarazslo(nyissonTerkepet = true) {
 
   const valasz = await choose({
     title: 'Van a Magyar Közúttól kapott útvonal?',
-    text: 'Ha megkapta az engedélyben a szakaszlistát (útszám + km szelvény), '
-      + 'másolja be — magától megrajzolom a térképen.',
+    text: 'Megrajzolom a térképen.',
     options: [
       {
-        value: 'kozut',
-        emoji: '📋',
+        value: 'qr',
+        ikon: 'qr',
         kiemelt: true,
-        label: 'Igen, bemásolom a listát',
-        hint: 'Soronként egy szakasz: „51 179 -> 159 km”. A többi sort kihagyom.',
+        label: 'QR-kód beolvasása',
+        hint: 'Ez a legjobb: a Közút saját vonala, valódi utakon.',
+      },
+      {
+        value: 'kozut',
+        ikon: 'jegyzet',
+        label: 'Szakaszlista bemásolása',
+        hint: 'Soronként egy szakasz: „51 179 -> 159 km”.',
       },
       {
         value: 'rajz',
-        emoji: '✏️',
-        label: 'Nem, magam tervezem meg',
+        ikon: 'rajz',
+        label: 'Magam tervezem meg',
         hint: 'A térképen koppintva, az utat követve.',
       },
-      {
-        value: 'kesobb',
-        emoji: '⏱️',
-        label: 'Később döntöm el',
-        hint: 'Most csak létrehozom a bejárást.',
-      },
+      // Négy kártya telefonon már nem fér ki, és a negyedik („Később
+      // döntöm el”) ugyanazt adta, mint a „Most nem”: a bejárás elkészül,
+      // a döntés marad későbbre. A bejárás lapján ott a kiemelt
+      // „Útvonal szerkesztése” gomb, azzal bármikor folytatható.
     ],
     cancelText: 'Most nem',
   });
 
-  if (valasz === 'kozut') {
+  if (valasz === 'qr' || valasz === 'kozut') {
     if (!(await szerkesztoNyit())) return;
-    await trackEditor.kijeloltUtvonal();
+    // a QR-t választónál ki is hagyjuk a párbeszédet: rögtön a kamera
+    // indul, és ha az nem megy, ott a beillesztős ablak
+    await trackEditor.kijeloltUtvonal('', valasz === 'qr' ? 'qr-kamera' : '');
     await akadalyVarazslo();
     return;
   }
@@ -17254,13 +17284,13 @@ async function akadalyVarazslo() {
     options: [
       {
         value: 'jelol',
-        emoji: '🗺️',
+        ikon: 'terkep',
         kiemelt: true,
         label: 'Igen, és jelölés a térképen',
         hint: 'A szűk helyek ⚠ jelet kapnak a térképen is.',
       },
-      { value: 'csak', emoji: '⚠️', label: 'Csak a lista', hint: 'A térképet nem jelölöm meg.' },
-      { value: 'nem', emoji: '⏭️', label: 'Most nem', hint: 'Később az „Elfér a szerelvény?” gombbal.' },
+      { value: 'csak', ikon: 'jegyzet', label: 'Csak a lista', hint: 'A térképet nem jelölöm meg.' },
+      { value: 'nem', ikon: 'elore', label: 'Most nem', hint: 'Később az „Elfér a szerelvény?” gombbal.' },
     ],
     cancelText: 'Most nem',
   });

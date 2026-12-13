@@ -216,15 +216,17 @@ export function choose({ title, text, options = [], cancelText = 'Mégse' }) {
 
     for (const o of options) {
       // nagy, ikonos kártya: egy pillantásra látszik, mi mit csinál
-      const ikon = o.ikon
-        ? el('span', { class: 'valaszto-ikon', html: o.ikon })
+      // `ikon`: név a lap ikonkészletéből; `emoji`: a régebbi hívókhoz
+      // nem `ikon`: az elfedné a modul `ikon()` függvényét
+      const ikonElem = o.ikon
+        ? el('span', { class: 'valaszto-ikon' }, [ikon(o.ikon)])
         : (o.emoji ? el('span', { class: 'valaszto-ikon', text: o.emoji }) : null);
       lista.appendChild(el('button', {
-        class: 'btn ghost valaszto-gomb' + (ikon ? ' ikonos' : '') + (o.kiemelt ? ' kiemelt' : ''),
+        class: 'btn ghost valaszto-gomb' + (ikonElem ? ' ikonos' : '') + (o.kiemelt ? ' kiemelt' : ''),
         type: 'button',
         onclick: () => close(o.value),
       }, [
-        ikon,
+        ikonElem,
         el('span', { class: 'valaszto-szoveg' }, [
           el('span', { class: 'valaszto-cim', text: o.label }),
           o.hint ? el('span', { class: 'valaszto-alcim', text: o.hint }) : null,

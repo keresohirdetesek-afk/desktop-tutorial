@@ -910,7 +910,15 @@ export class TrackEditor {
     toast(ok ? 'Kész. Próbálja újra a beolvasást.' : 'Nem sikerült visszaállítani.', ok ? 'info' : 'error');
   }
 
-  async kijeloltUtvonal(kezdoSzoveg = '') {
+  /**
+   * A Közút útvonalának beolvasása.
+   *
+   * @param {string} [kezdoSzoveg] amit a mezőbe előre beírunk
+   * @param {string} [indit] ha 'qr-kamera' vagy 'qr', a párbeszéd
+   *   kihagyásával rögtön a QR-olvasó indul — a vezetett indulás innen
+   *   küldi ide azt, aki a QR-t választotta
+   */
+  async kijeloltUtvonal(kezdoSzoveg = '', indit = '') {
     if (!this.road || !this.road.kijelolt) {
       toast('Ehhez az országos úthálózati adat kell — töltse újra az oldalt, '
         + 'és próbálja újra.', 'error');
@@ -935,7 +943,7 @@ export class TrackEditor {
 
     // Telefonon a felugró billentyűzet elfedi a mezőt, ha hosszú a leírás:
     // ezért csak egy sor marad kint, a többi lenyitható.
-    const res = await modal({
+    const res = indit || await modal({
       title: 'A Közút által kijelölt útvonal',
       text: 'Olvassa be a QR-kódot, vagy illessze be a linkjét.',
       fields: [{
