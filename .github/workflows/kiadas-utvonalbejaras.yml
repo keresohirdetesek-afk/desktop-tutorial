@@ -143,6 +143,37 @@ jobs:
             echo "::warning::A sw.js gyorsítótárneve nem változott ($UJ). A már telepített alkalmazások a régi fájlokat tarthatják meg."
           fi
 
+      # A csomag tartalmának ellenőrzése, mielőtt kimegy. Kétszer is
+      # előfordult, hogy az adat bekerült a tárolóba, de nem jutott ki az
+      # éles oldalra. A kiadás ilyenkor ne fusson le zölden, hanem
+      # mondja meg, mi hiányzik.
+      - name: A csomag tartalmának ellenőrzése
+        run: |
+          set -euo pipefail
+          baj=0
+          kell() {
+            if [ ! -f "_site/$1" ]; then
+              echo "::error::Hiányzik a csomagból: $1"; baj=1; return
+            fi
+            meret=$(stat -c%s "_site/$1")
+            if [ "$meret" -lt "$2" ]; then
+              echo "::error::Gyanúsan kicsi: $1 ($meret bájt, legalább $2 kellene)"; baj=1
+            else
+              echo "ok  $1  ($meret bájt)"
+            fi
+          }
+          kell index.html 10000
+          kell sw.js 1000
+          kell js/app.js 50000
+          kell adatok/szelvenyjelek.json 100000
+          kell adatok/szakaszadatok.json 100000
+          kell adatok/vasutiatjarok.json 10000
+          # a fejlesztői holmi ne menjen ki
+          for nem in eszkozok dokumentumok nap-nyers README.md build-single.mjs; do
+            [ -e "_site/$nem" ] && { echo "::error::Kikerülne a csomagba: $nem"; baj=1; } || true
+          done
+          exit $baj
+
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
