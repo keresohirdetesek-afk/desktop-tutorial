@@ -1389,6 +1389,25 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .mero-nev { font-weight: 600; }
 .mero-doboz .hint { margin: 8px 0 0; }
 
+/* szintbeni vasúti átjárók — kattintható sorok, a térképre visznek */
+.atjaro-doboz .mero-cim { display: flex; align-items: center; gap: 6px; }
+.atjaro-doboz .warn-text { margin: 2px 0 6px; }
+.atjaro-sor {
+  width: 100%;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  padding: 5px 8px;
+  align-items: center;
+}
+.atjaro-sor:hover, .atjaro-sor:focus-visible { background: var(--surface-2); }
+.atjaro-sor.villamos { background: var(--accent-soft); }
+.atjaro-sor.villamos:hover, .atjaro-sor.villamos:focus-visible { background: var(--accent-line); }
+
 /* figyelmeztető sáv a lap tetején (nem biztonságos kapcsolat) */
 .https-bar {
   display: flex;

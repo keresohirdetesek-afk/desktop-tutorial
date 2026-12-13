@@ -17,7 +17,7 @@ const dir = path.dirname(fileURLToPath(import.meta.url));
 const read = (p) => fs.readFileSync(path.join(dir, p), 'utf8');
 
 // a betöltési sorrend számít: az app.js indítja el a többit
-const MODULES = ['js/ui.js', 'js/ikonok.js', 'js/db.js', 'js/tiles.js', 'js/terkepnezet.js', 'js/jelzes.js', 'js/geo.js', 'js/media.js', 'js/compass.js', 'js/licenc-kulcs.js', 'js/licenc.js', 'js/report.js', 'js/terkepfajl.js', 'js/docx.js', 'js/adatalap.js', 'js/eov.js', 'js/shapefile.js', 'js/uthalozat.js', 'js/orszagos.js', 'js/szakaszadat.js', 'js/utadat.js', 'js/utcak.js', 'js/hatarpont.js', 'js/naviter.js', 'js/qrdekoder.js', 'js/qr.js', 'js/utvonalterv.js', 'js/utvonalmag.js', 'js/kozut.js', 'js/kiseres.js', 'js/editor.js', 'js/trackedit.js', 'js/app.js'];
+const MODULES = ['js/ui.js', 'js/ikonok.js', 'js/db.js', 'js/tiles.js', 'js/terkepnezet.js', 'js/jelzes.js', 'js/geo.js', 'js/media.js', 'js/compass.js', 'js/licenc-kulcs.js', 'js/licenc.js', 'js/report.js', 'js/terkepfajl.js', 'js/docx.js', 'js/adatalap.js', 'js/eov.js', 'js/shapefile.js', 'js/uthalozat.js', 'js/orszagos.js', 'js/szakaszadat.js', 'js/utadat.js', 'js/utcak.js', 'js/hatarpont.js', 'js/vasut.js', 'js/naviter.js', 'js/qrdekoder.js', 'js/qr.js', 'js/utvonalterv.js', 'js/utvonalmag.js', 'js/kozut.js', 'js/kiseres.js', 'js/editor.js', 'js/trackedit.js', 'js/app.js'];
 
 // az app.js `db.valami()` alakban hivatkozik a tárolóra, ezért a modulok
 // összefűzése után össze kell raknunk neki ezt a névteret
@@ -165,6 +165,13 @@ const meroAdatSor = fs.existsSync(meroFile)
       .replace(/<\//g, '<\\/')};</script>\n`
   : '';
 
+// és a vasúti átjárók (ha már letöltötte a munkafolyamat)
+const vasutFile = path.join(dir, 'adatok', 'vasutiatjarok.json');
+const vasutAdatSor = fs.existsSync(vasutFile)
+  ? `<script>window.__UB_VASUT=${fs.readFileSync(vasutFile, 'utf8')
+      .replace(/<\//g, '<\\/')};</script>\n`
+  : '';
+
 const standalone = `<!DOCTYPE html>
 <html lang="hu">
 <head>
@@ -175,7 +182,7 @@ const standalone = `<!DOCTYPE html>
 <link rel="icon" href="${iconDataUri}" type="image/svg+xml">
 </head>
 <body>
-${szelvenyAdat}${szakaszAdatSor}${hatarAdatSor}${meroAdatSor}${bodyContent}</body>
+${szelvenyAdat}${szakaszAdatSor}${hatarAdatSor}${meroAdatSor}${vasutAdatSor}${bodyContent}</body>
 </html>
 `;
 

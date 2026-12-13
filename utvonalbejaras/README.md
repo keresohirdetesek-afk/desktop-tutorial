@@ -470,6 +470,37 @@ bejárásból, a dokumentumban üresen marad — a Word-ben pótolható.
 > (az eredeti dokumentum minden szövegdarabjának meg kell lennie a
 > kitöltöttben is).
 
+#### Szintbeni vasúti átjárók (OpenStreetMap)
+
+A NAP adatban **nincs** szintbeni vasúti átjáró — csak vasúti híd, az egész
+országban négy. Pedig túlméretes szerelvénnyel az átjáró külön kockázat:
+felsővezeték alatt magassági korlát van, a bukkanón a hosszú, alacsony
+rakomány felülhet, elakadásnál pedig azonnal értesíteni kell a vasutat.
+
+Ezért az átjárók az **OpenStreetMapből** jönnek (ODbL), külön rétegként:
+
+- az `eszkozok/vasutiatjarok.mjs` Overpassal letölti az ország összes
+  szintbeni átjáróját, és tömör, oszlopos JSON-ná alakítja
+  (`adatok/vasutiatjarok.json`); a *Vasúti átjárók frissítése (OSM)*
+  munkafolyamat havonta lefuttatja és beküldi;
+- az állomány az apppal együtt érkezik, tehát **internet nélkül is megy**;
+- az *Elfér a szerelvény?* ablak külön dobozban kiírja az útvonal menti
+  átjárókat, **NAP-útszámmal és szelvénnyel** (`M1 · 99 km + 975 m`), a
+  vasútvonal számával, az üzemeltetővel, a sorompó fajtájával és a
+  vágányszámmal; a villamosított sorok ki vannak emelve;
+- a sorra koppintva a térkép rááll az átjáróra.
+
+> **Amit az adat nem tud.** A felsővezeték **magassága nincs benne** — a
+> `villamosított` jelzés annyit mond, hogy van felsővezeték, nem azt, hogy
+> milyen magasan. A hiteles forrás a helyszíni magassági tábla, magas
+> rakománynál pedig a vasúttársaság feszültségmentesítése kell. Közösségi
+> adat: a hely jó, de a biztosítás módja hiányozhat vagy elavulhat, és
+> elakadás esetén mindig a **helyszíni táblán lévő számot** kell hívni.
+
+A tárolóban `adatok/vasutiatjarok.json` kezdetben üres helyőrző (`darab: 0`),
+hogy ne legyen hiányzó fájl; az első munkafolyamat-futás írja felül. Amíg
+üres, az app egyszerűen nem mutat átjárót.
+
 ### Pontos nyomvonal térképen (önálló térképfájl)
 
 A bejárás adatlapján a **🗺️ Pontos nyomvonal térképen** gomb egy **önálló

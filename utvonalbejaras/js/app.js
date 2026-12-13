@@ -27,6 +27,7 @@ import { eovToWgs84, formatEov } from './eov.js';
 import { onlineRouting, setOnlineRouting, snapOnline, routeOnline, illesztOnline } from './utvonalterv.js';
 import { lookupOsm } from './utadat.js';
 import { hatarPont, hatarPontok, meroUtvonalon, meroAllomasok } from './hatarpont.js';
+import { atjarokUtvonalon, atjaroSzoveg, vasutAdatKeszult } from './vasut.js';
 import { naviterTerv } from './naviter.js';
 import { buildReport } from './report.js';
 import { buildMapPage } from './terkepfajl.js';
@@ -1368,6 +1369,52 @@ async function meroAllomasokMutat(doboz) {
       + '— online nem fizethető. Forrás: ÚVR (Magyar Közút).' }));
 }
 
+/**
+ * Szintbeni vasúti átjárók az útvonalon.
+ *
+ * Szándékosan nem a találatok közé kerül: az adat azt tudja, hogy van-e
+ * felsővezeték, azt nem, hogy milyen magasan. Villamosított átjárónál
+ * tehát mindig a helyszíni magassági tábla az irányadó. Az átjáró
+ * helyét a NAP útszám + szelvény alakban is kiírjuk, hogy az engedélyben
+ * ugyanúgy hivatkozható legyen, mint a híd.
+ */
+function atjarokMutat(body, atjarok) {
+  if (!atjarok.length) return;
+  const vill = atjarok.filter((a) => a.villamos).length;
+  const doboz = el('div', { class: 'mero-doboz atjaro-doboz' });
+  doboz.appendChild(el('h3', { class: 'mero-cim' }, [
+    ikon('vasut'),
+    el('span', { text: ` Szintbeni vasúti átjáró az útvonalon (${atjarok.length})` }),
+  ]));
+  if (vill) {
+    doboz.appendChild(el('p', { class: 'hint warn-text',
+      text: `${vill} átjáró felsővezetékes. A felsővezeték magasságát az adat `
+        + 'nem tartalmazza — a helyszíni magassági tábla az irányadó, és '
+        + 'magas rakománynál a vasúttársaság feszültségmentesítése kell.' }));
+  }
+  for (const a of atjarok) {
+    doboz.appendChild(el('button', {
+      class: 'mero-sor atjaro-sor' + (a.villamos ? ' villamos' : ''),
+      type: 'button',
+      onclick: () => terkepreUgras(a.lat, a.lon),
+    }, [
+      ikon('vasut'),
+      el('span', {}, [
+        el('span', { class: 'mero-nev', text: a.hely || a.nev || 'Vasúti átjáró' }),
+        el('span', { class: 'muted small', text: (a.szoveg ? ' · ' + a.szoveg : '')
+          + (a.tavolsag > 20 ? ` · ${a.tavolsag} m-re a vonaltól` : '') }),
+      ]),
+    ]));
+  }
+  doboz.appendChild(el('p', { class: 'hint',
+    text: 'Koppintson a sorra: a térkép rááll az átjáróra. Forrás: '
+      + 'OpenStreetMap közreműködői, ODbL'
+      + (vasutAdatKeszult() ? ` · adat: ${vasutAdatKeszult()}` : '')
+      + '. Az adat hiányos lehet, és a sorompó üzemmódja változhat — '
+      + 'elakadás esetén a helyszíni táblán lévő számot kell hívni.' }));
+  body.appendChild(doboz);
+}
+
 /** Az „Elfér a szerelvény?” ablak feltöltése. */
 function akadalyokMegjelenit(eredmeny, szakaszok) {
   const body = $('#akadalyok-body');
@@ -1395,6 +1442,7 @@ function akadalyokMegjelenit(eredmeny, szakaszok) {
       text: `${szakaszok.length} útszakasz ellenőrizve`
         + (utkozes.length && hidak.length ? ` · ${hidak.length} híd egyedi elbírálással` : '')
         + (figyelem.length ? ` · ${figyelem.length} figyelmeztetés` : '')
+        + ((eredmeny.atjarok || []).length ? ` · ${eredmeny.atjarok.length} vasúti átjáró` : '')
         + (() => {
           const p = eredmeny.talalatok.filter((t) => {
             const x = akadalyPipa(t.kulcs);
@@ -1469,6 +1517,11 @@ function akadalyokMegjelenit(eredmeny, szakaszok) {
         + 'hogy a helyszínen ellenőrizte. A zöld ✓ jel a leellenőrzött helyeket mutatja.' }));
   }
 
+  // Szintbeni vasúti átjárók. Nem „nem fér el" típusú találat — a
+  // felsővezeték magasságát az adat nem tartalmazza —, de tudni kell
+  // róluk, ezért a találatoktól elkülönítve, saját dobozban.
+  atjarokMutat(body, eredmeny.atjarok || []);
+
   // Mérőállomások az útvonal mentén: a túlsúlyos szerelvénynek itt meg
   // kell állnia, ezért külön dobozban, a találatoktól elkülönítve.
   const meroDoboz = el('div', { class: 'mero-doboz', hidden: true });
@@ -1519,7 +1572,7 @@ function zarAkadalyok() { $('#akadalyok').hidden = true; }
 async function akadalyokEllenorzes(opts = {}) {
   if (!state.session) { toast('Előbb nyisson meg egy bejárást.', 'error'); return; }
   toast('Útvonal ellenőrzése…');
-  await roadNetwork();
+  const net = await roadNetwork();
   const kesz = await szakaszAdat();
   if (!kesz) {
     toast('A hídak és korlátozások adata még nem érhető el.', 'error');
@@ -1527,6 +1580,24 @@ async function akadalyokEllenorzes(opts = {}) {
   }
   const szakaszok = utvonalSzakaszok();
   const eredmeny = utkozesek(szakaszok, (state.session && state.session.vehicle) || {});
+  // Szintbeni vasúti átjárók az útvonalon. Nem „nem fér el” típusú
+  // találat: a felsővezeték magasságát nem ismerjük. De tudni kell
+  // róluk — a villamosítottnál magassági korlát van, és elakadásnál a
+  // helyszíni táblán lévő számot kell hívni.
+  eredmeny.atjarok = (await atjarokUtvonalon(utvonalPontjai(), 60).catch(() => []))
+    .map((a) => {
+      // az útszámot és a szelvényt a NAP adatból tesszük mellé, hogy a
+      // listában és a jegyzőkönyvben ugyanúgy hivatkozható legyen, mint a híd
+      const hit = net ? lookupRoad(net, a.lat, a.lon, 80) : null;
+      return {
+        ...a,
+        szoveg: atjaroSzoveg(a),
+        utszam: (hit && hit.utszam) || a.utszam || null,
+        szelveny: hit ? hit.szelveny : null,
+        meter: hit ? hit.meters : null,
+        hely: hit ? `${hit.utszam} · ${hit.szelveny}` : (a.utszam || null),
+      };
+    });
   if (opts.jelol) {
     const db = await akadalyokJelolese(eredmeny);
     if (db) toast(`${db} hely bejelölve a térképen.`);

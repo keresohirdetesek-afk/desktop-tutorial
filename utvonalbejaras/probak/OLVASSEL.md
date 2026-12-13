@@ -54,6 +54,8 @@ A 8099-es porton az alkalmazás saját könyvtára van kiszolgálva
   „Célállomás”): összegző, szakasznév, bejárás adatlapja, tárolás.
 - **`smoke-utra-illesztes.mjs`** — a szelvények szerinti (kilométerenként egy
   pontos) vonal ráhúzása a valódi úthálózatra, és a visszavonás.
+- **`smoke-vasut.mjs`** — szintbeni vasúti átjárók: keresés az útvonal
+  mentén, útszám és szelvény, és az „Elfér a szerelvény?” ablak doboza.
 - **`dbg-rajzol.mjs`** — a Közút-lista beolvasásának mind a négy kimenetele:
   online nélkül, kézi rajzolással, online kiegészítéssel, és néma OSM-mel.
 - **`dbg-nagyitas-sebesseg.mjs`** — hány rajzolás és mennyi idő egy nagyítás
@@ -127,3 +129,21 @@ támaszkodna. Amit végigmér:
 - határátkelők és mérőállomások,
 - EOV ⇄ WGS84 (az útszámkereső adatán ellenőrizve),
 - hálózat nélküli üzemmód.
+
+## smoke-vasut.mjs — szintbeni vasúti átjárók
+
+Az átjáróadat havonta frissül, és a tárolóban kezdetben üres helyőrző van,
+ezért a próba **saját próbaadattal** dolgozik: a `vasutiatjarok-proba.json`
+hat átjárót tartalmaz valódi koordinátákkal, és ugyanúgy a lapba sütve
+érkezik (`window.__UB_VASUT`), ahogy az egyfájlos változatban. Amit mér:
+
+- betöltődik-e az állomány, és megvan-e az adatdátum,
+- az útvonal mentén lévőket megtalálja-e, a távoliakat nem veszi-e fel,
+- a sorrend a haladás szerinti — oda-vissza is,
+- az útszám és a szelvény a NAP adatból kerül-e mellé,
+- a ponthoz legközelebbi átjáró keresése,
+- a nem villamosított és a hiányzó adat helyesen látszik-e (nem talál ki
+  sorompót, ahol nincs megadva),
+- az „Elfér a szerelvény?” ablakban megjelenik-e a doboz: darabszám,
+  felsővezeték-figyelmeztetés, útszám és szelvény a sorban, forrásmegjelölés,
+  és az összegző sorban az átjárók száma.

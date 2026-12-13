@@ -104,6 +104,62 @@ await p.waitForFunction(() => window.__kesz, null, { timeout: 30000 });
   ok(r && r.sorompo === null, 'hiányzó sorompóadatot kitalál: ' + (r && r.sorompo));
 }
 
+/* ------- 7. az „Elfér a szerelvény?” ablakban megjelenik-e a doboz */
+{
+  const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } });
+  const q = await ctx.newPage();
+  q.on('pageerror', (e) => hiba.push('pageerror: ' + e.message));
+  await q.addInitScript((d) => { window.__UB_VASUT = d; }, PROBA);
+  await q.addInitScript(() => {
+    localStorage.setItem('tileUrl', 'http://127.0.0.1:8097/{z}/{x}/{y}.png');
+    localStorage.setItem('varazslo', '0');
+    localStorage.setItem('helyMod', 'gps');
+  });
+  await q.goto('http://127.0.0.1:8099/index.html');
+  await q.waitForSelector('#home-edit');
+  await q.waitForFunction(async () => {
+    const d = await import('./js/db.js?v=v1');
+    return !!(await d.getNetwork());
+  }, null, { timeout: 90000 });
+  await q.click('#home-edit');
+  await q.click('#new-session');
+  await q.waitForSelector('#f-name');
+  await q.fill('#f-name', 'Vasúti átjáró');
+  await q.fill('#f-height', '4.2');
+  await q.click('.modal-backdrop .modal-actions .btn.primary');
+  await q.waitForSelector('#scr-session:not([hidden])');
+  await q.click('#edit-track');
+  await q.waitForSelector('#trackedit:not([hidden])');
+  await q.click('#trackedit-modes .mode[data-mode="kozut"]');
+  await q.waitForSelector('#f-szoveg');
+  // M1: a próbaadat egyik átjárója a 99. kilométernél van az út mellett
+  // (a másik, Mosonszentmiklós, 60 méternél messzebb esik a nyomvonaltól,
+  // ezért az ablakban helyesen nem jelenik meg)
+  await q.fill('#f-szoveg', 'M1 95 -> 125 km');
+  await q.click('.modal-backdrop .modal-actions .btn.primary');
+  await q.waitForSelector('.modal-backdrop .modal-text', { timeout: 60000 });
+  await q.click('.modal-backdrop .modal-actions .btn.primary');
+  await q.waitForTimeout(1500);
+  await q.click('#trackedit-close');
+  await q.waitForSelector('#trackedit', { state: 'hidden' });
+
+  await q.click('#check-clearance');
+  await q.waitForSelector('#akadalyok:not([hidden])', { timeout: 60000 });
+  await q.waitForSelector('.atjaro-doboz', { timeout: 20000 });
+  const doboz = await q.$eval('.atjaro-doboz', (n) => n.textContent);
+  ok(/Szintbeni vasúti átjáró az útvonalon \(1\)/.test(doboz),
+    'nem a nyomvonalon lévő egy átjárót írja ki: ' + doboz.slice(0, 120));
+  ok(/felsővezetékes/.test(doboz), 'nem figyelmeztet a felsővezetékre');
+  ok(/magassági tábla az irányadó/.test(doboz), 'nem írja ki, hogy a tábla az irányadó');
+  ok(/M1 · \d+ km/.test(doboz), 'nincs útszám és szelvény a sorban: ' + doboz.slice(0, 300));
+  ok(/OpenStreetMap/.test(doboz), 'nincs forrásmegjelölés');
+  const osszegzo = await q.$eval('.akadaly-osszegzo', (n) => n.textContent);
+  ok(/1 vasúti átjáró/.test(osszegzo), 'az összegző sorban nincs benne: ' + osszegzo.slice(0, 200));
+  const villSorok = await q.$$eval('.atjaro-sor.villamos', (ns) => ns.length);
+  ok(villSorok === 1, 'nem emeli ki a villamosított sorokat: ' + villSorok);
+  await ctx.close();
+}
+
 await b.close();
 console.log(hiba.length ? '❌\n' + hiba.join('\n') : '✅ vasúti átjárók: nincs hiba');
 process.exit(hiba.length ? 1 : 0);
