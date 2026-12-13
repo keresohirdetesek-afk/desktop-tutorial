@@ -90,6 +90,8 @@ jobs:
           cp -r utvonalbejaras/. _site/
           # ami csak a fejlesztéshez kell, az maradjon a repóban
           rm -rf _site/eszkozok
+          # háttéranyag (adatigénylés, VU-kivonat) — nem az app része
+          rm -rf _site/dokumentumok
           # a nyers NAP-csomag csak a frissítéshez kell, a kiadásba ne menjen
           rm -rf _site/nap-nyers
           rm -f _site/build-single.mjs _site/README.md

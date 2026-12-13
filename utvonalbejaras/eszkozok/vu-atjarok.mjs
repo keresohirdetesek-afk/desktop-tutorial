@@ -73,12 +73,23 @@ export function vonalszamok(fajlnev) {
   // ezért balról haladva az első olyan darabot vesszük, ami vonalszám
   // lehet, a négy- és többjegyű számokat átugorva. A „130-146” és az
   // „1-es” alak is előfordul.
-  const nev = path.basename(fajlnev).replace(/\.pdf$/i, '');
-  for (const darab of nev.split(/[_.]/)) {
-    if (!darab) continue;
-    const szamok = darab.split('-').filter((d) => /^\d{1,3}[a-z]?$/.test(d));
+  // A dátumot előbb kivesszük, különben a „…_2024.08.01_…” nyolcadik
+  // vonalnak látszana.
+  const nev = path.basename(fajlnev).replace(/\.pdf$/i, '')
+    .replace(/20\d\d[._-]\d\d([._-]\d\d)?/g, '_');
+  const darabok = nev.split(/[_.]/).filter(Boolean);
+  // Csak az elején keressük: hátrébb már az iktatószám, a módosítás
+  // sorszáma és a dátum következik. Az ismert előtagokat átugorjuk.
+  const ATUGORHATO = /^(vu|vvu|pkk|mav|palya|sz|szamu|vonal|vonali|es|as|os)$/i;
+  for (const darab of darabok.slice(0, 4)) {
+    if (ATUGORHATO.test(darab)) continue;
+    // nincs nullával kezdődő vonalszám — az ilyen iktatószám-töredék
+    const szamok = darab.split('-').filter((d) => /^[1-9]\d{0,2}[a-z]?$/.test(d));
     if (szamok.length) return szamok;
-    // iktatószám, évszám vagy szöveg („vonal”, „mav”) — megyünk tovább
+    // négy- vagy többjegyű szám (iktatószám) — megyünk tovább
+    if (/^\d{4,}$/.test(darab)) continue;
+    // bármi más szöveg: itt már nem vonalszám jön, inkább nem találgatunk
+    if (/^\d/.test(darab)) return [];
   }
   return [];
 }
@@ -453,7 +464,9 @@ if (!kozvetlen) {
     await new Promise((r) => setTimeout(r, 400));
   }
   rmSync(munka, { recursive: true, force: true });
-  const ki = path.join(gyoker, 'adatok', 'vu-atjarok.json');
+  // Szándékosan NEM az `adatok/` mappába: ez nem az app adata, hanem
+  // háttéranyag. Az appban nem jelenítjük meg — lásd a README-t.
+  const ki = path.join(gyoker, 'dokumentumok', 'vu-atjarok.json');
   writeFileSync(ki, JSON.stringify({
     verzio: 1,
     keszult: new Date().toISOString().slice(0, 10),
@@ -463,7 +476,7 @@ if (!kozvetlen) {
     vuk: eredmeny,
   }));
   const db = eredmeny.reduce((s, r) => s + r.atjarok.length, 0);
-  console.log(`\nkész: adatok/vu-atjarok.json · ${eredmeny.length} VU · ${db} átjáró`);
+  console.log(`\nkész: dokumentumok/vu-atjarok.json · ${eredmeny.length} VU · ${db} átjáró`);
 } else if (argv.length) {
   for (const f of argv) {
     if (!existsSync(f)) { console.error(`nincs meg: ${f}`); continue; }

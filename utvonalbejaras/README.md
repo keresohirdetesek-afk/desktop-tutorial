@@ -523,13 +523,27 @@ A szövegkinyeréshez a `pdftotext` kell (`apt-get install -y poppler-utils`).
 A bizonytalanul kiolvasott sorokat `bizonytalan: true` jelöli — a PDF
 cellái szó közepén is eltörnek, és nem találgatunk helyettük.
 
-> **Amit a VU nem ad: koordinátát.** A VU vasúti szelvényben mér, az app
-> közútiban, és a kettő nem váltható át. Ezért az OSM-es átjárókkal a
-> párosítás **vonalszám szerint** történik (a forgalomirányító az egész
-> vonalszakaszra ugyanaz), nem átjárónként. A „Keresztezett közút” csak a
-> nyilvános útátjárók töredékénél ad útszámot — a nyíltvonali átjárók
-> többsége jelöletlen földút —, úgyhogy átjárónkénti párosításra nem
-> alkalmas.
+Az országos futás eredménye (`dokumentumok/vu-atjarok.json`, 2026-12-13):
+**154 VU, 1632 útátjáró, 56 vasútvonal.**
+
+> **Ez az adat háttéranyag: az app NEM jeleníti meg.** Három okból, és
+> mindhárom mérésből jött:
+>
+> 1. **Nincs benne koordináta.** A VU vasúti szelvényben mér, az app
+>    közútiban; a kettő nem váltható át. Átjáróra illeszteni nem tudjuk.
+> 2. **A közútszám szerinti párosítás nem működik.** A 1632 sorból
+>    mindössze **105** (6%) ad útszámot — a nyíltvonali átjárók többsége
+>    jelöletlen földút.
+> 3. **A vonalszám szerinti párosítás sem elég.** A forgalomirányító
+>    telefonszáma 33 vonalra jön ki, de egy vonalon több központ is
+>    osztozik, és a kinyert névből nem derül ki, melyik szakaszhoz
+>    tartozik. Elakadáskor rossz számot kiírni rosszabb, mint semmit:
+>    a helyszíni táblán lévő szám az irányadó, és az mindig ott van.
+>
+> A 1632 sorból 599 `bizonytalan: true` jelölést kapott (a PDF-cellák
+> eltörése miatt). A fájlnévből olvasott vonalszám is csak közelítés.
+> Az anyag arra jó, hogy egy konkrét engedély előkészítésekor kézzel
+> bele lehessen nézni — és hogy látsszon, mi hiányzik az MTR-ből.
 
 **A hiteles, koordinátás nyilvántartás a MÁV Térinformatikai Rendszere
 (MTR)**, amit a MÁV Pályaműködtetési Zrt. kezel. Nem letölthető, de
