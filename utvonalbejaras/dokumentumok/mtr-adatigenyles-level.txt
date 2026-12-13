@@ -1,0 +1,71 @@
+Címzett: kozadat.palya@mavcsoport.hu
+Tárgy: Közérdekű adatigénylés — szintbeni vasúti útátjárók nyilvántartási adatai
+
+----------------------------------------------------------------------
+
+Tisztelt MÁV Pályaműködtetési Zrt.!
+
+Az információs önrendelkezési jogról és az információszabadságról szóló
+2011. évi CXII. törvény (Infotv.) 28. § (1) bekezdése alapján közérdekű
+adatigényléssel fordulok Önökhöz.
+
+Túlméretes és túlsúlyos járműszerelvények közúti útvonalengedélyeinek
+előkészítésével foglalkozom. Az útvonal tervezéséhez és a bejárás
+biztonságos elvégzéséhez szükségem van a közutakat szintben keresztező
+vasúti útátjárók nyilvántartási adataira. A kért adatok az Önök által
+működtetett országos vasúti pályahálózat műszaki jellemzői, így közérdekű
+adatnak minősülnek.
+
+Kérem, szíveskedjenek rendelkezésemre bocsátani a MÁV Pályaműködtetési Zrt.
+által működtetett pályahálózat valamennyi szintbeni közúti-vasúti
+útátjárójára vonatkozóan az alábbi adatokat, útátjárónként egy sorban:
+
+1. az útátjáró egyedi azonosítója a nyilvántartásban;
+2. a vasútvonal száma és az útátjáró vasúti szelvényszáma;
+3. az útátjáró földrajzi koordinátája (EOV vagy WGS84, a nyilvántartásban
+   szereplő formában);
+4. a keresztezett közút útszáma és közúti szelvényszáma, illetve
+   önkormányzati út esetén a település és az utca neve;
+5. a biztosítás módja (pl. nem biztosított, fénysorompó, félsorompóval
+   kiegészített fénysorompó, teljes sorompó, jelzőőr), és a sorompó jelölése;
+6. a vasútvonal villamosítottsága az adott átjáróban, és ha van
+   felsővezeték, annak a közút fölötti legkisebb magassága méterben,
+   továbbá az átjáróban kihelyezett magassági korlátozó tábla értéke;
+7. az átjáró burkolatának szélessége, a vágányok száma, valamint — ha a
+   nyilvántartás tartalmazza — az átjáró hosszirányú domborzati jellemzője
+   (bukkanó), amely hosszú, alacsony rakománynál felülés kockázatát jelenti;
+8. elakadás esetén értesítendő szolgálati hely megnevezése és
+   telefonszáma (forgalomirányító központ, KÖFI/KÖFE központ, illetve az
+   átjárónál kihelyezett táblán szereplő hívószám);
+9. az adat utolsó felülvizsgálatának időpontja.
+
+Amennyiben valamely adatkör nem a MÁV Pályaműködtetési Zrt. kezelésében van,
+kérem, hogy a rendelkezésükre álló adatköröket bocsássák rendelkezésemre, és
+szíveskedjenek megjelölni, mely szervhez fordulhatok a többiért.
+
+Az adatigénylés teljesítésének módja. Kérem, hogy az adatokat
+elektronikus úton, gépi feldolgozásra alkalmas formátumban (CSV, XLSX,
+GeoJSON vagy SHP) küldjék meg az alábbi e-mail-címre. Papíralapú másolatot
+nem kérek.
+
+Tájékoztatom Önöket, hogy a kért adatokat nyilvánosan elérhető,
+díjmentes alkalmazásban kívánom felhasználni a közúti közlekedés
+biztonsága érdekében, és a forrást minden megjelenítésnél feltüntetem.
+
+Kérem, hogy amennyiben az igény teljesítése bármilyen költségtérítéssel
+járna, annak összegéről az Infotv. 29. § (3) bekezdése szerint előzetesen
+tájékoztassanak, mielőtt a teljesítést megkezdenék.
+
+Ha az igény valamely részének teljesítését megtagadják, kérem a
+megtagadás indokának és jogalapjának megjelölését, valamint a
+jogorvoslati lehetőségekről szóló tájékoztatást.
+
+Együttműködésüket előre is köszönöm.
+
+Tisztelettel:
+
+[ a neved ]
+
+E-mail: [ az e-mail-címed ]
+
+Kelt: [ dátum ]
