@@ -32,6 +32,13 @@ permissions:
 jobs:
   frissites:
     runs-on: ubuntu-latest
+    # Az Overpass kvótás: a letöltő vár és újrapróbál, de ne lógjon
+    # órákig, ha a kiszolgálók tartósan nem adnak adatot.
+    timeout-minutes: 60
+    # Ne fusson egyszerre két példány: az csak a kvótát égeti.
+    concurrency:
+      group: vasuti-atjarok
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v5
 

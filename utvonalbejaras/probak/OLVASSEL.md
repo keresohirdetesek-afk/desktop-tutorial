@@ -56,6 +56,9 @@ A 8099-es porton az alkalmazás saját könyvtára van kiszolgálva
   pontos) vonal ráhúzása a valódi úthálózatra, és a visszavonás.
 - **`smoke-vasut.mjs`** — szintbeni vasúti átjárók: keresés az útvonal
   mentén, útszám és szelvény, és az „Elfér a szerelvény?” ablak doboza.
+- **`smoke-atjaroletoltes.mjs`** — az átjáróadat letöltője mock Overpass
+  kiszolgálóval: kvótahiba, hibás válasz, DNS-hiba, tartalék lekérdezés.
+  Böngésző nem kell hozzá, önállóan fut.
 - **`dbg-rajzol.mjs`** — a Közút-lista beolvasásának mind a négy kimenetele:
   online nélkül, kézi rajzolással, online kiegészítéssel, és néma OSM-mel.
 - **`dbg-nagyitas-sebesseg.mjs`** — hány rajzolás és mennyi idő egy nagyítás
@@ -147,3 +150,23 @@ hat átjárót tartalmaz valódi koordinátákkal, és ugyanúgy a lapba sütve
 - az „Elfér a szerelvény?” ablakban megjelenik-e a doboz: darabszám,
   felsővezeték-figyelmeztetés, útszám és szelvény a sorban, forrásmegjelölés,
   és az összegző sorban az átjárók száma.
+
+
+## smoke-atjaroletoltes.mjs — az átjáróadat letöltője
+
+A letöltő havonta egyszer fut, a CI-ben, hálózaton — amikor elhasal,
+későn derül ki. A próba ezért mock Overpass-kiszolgálóval méri végig
+azokat az eseteket, amik éles futásban tényleg előjöttek:
+
+- **200-as válasz `elements` nélkül.** Az Overpass ilyenkor a `remark`
+  mezőben mondja meg, mi a baj. Eddig ettől egy érthetetlen „Cannot read
+  properties of undefined” jött; most a kiszolgáló indoka látszik.
+- **HTTP 429** — betelt az ingyenes kvóta: a következő kiszolgáló veszi át.
+- **Nem létező kiszolgáló** (DNS-hiba): nem áll meg, megy tovább.
+- **Tartalék lekérdezés.** Ha az országhatár szerinti nem megy (az `area`
+  feloldása a legdrágább rész), befoglaló téglalappal próbálja. Ilyenkor
+  a határ túloldaláról is kerül bele átjáró — az állomány ezt jelzi.
+- **Gyanúsan kevés találat** (1000 alatt): nem írja felül a meglévő adatot.
+
+A kiszolgálók listája és a várakozások próbából átállíthatók:
+`UB_OVERPASS`, `UB_OVERPASS_KOROK`.
