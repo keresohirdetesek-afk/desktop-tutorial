@@ -37,6 +37,7 @@ const MODULOK = [
   'js/utvonalterv.js',
   'js/utcak.js',
   'js/hatarpont.js',
+  'js/vasut.js',
   'js/utadat.js',
   'js/utvonalmag.js',
 ];
@@ -57,6 +58,7 @@ const KIFELE = [
   'lookupRoad', 'pointOnRoad', 'utIndexe', 'parseKijeloltUtvonal', 'utvonalSzelvenyekbol', 'buildNetwork',
   'szakaszAdat', 'szakaszInfo', 'utkozesek', 'szelvenySzoveg',
   'hatarPont', 'hatarPontok', 'meroAllomasok', 'meroUtvonalon',
+  'vasutAdat', 'atjarokUtvonalon', 'atjaroPontnal', 'atjaroSzoveg',
   'wgs84ToEov', 'eovToWgs84', 'formatEov', 'szelvenyMeters', 'formatSzelveny',
   'onlineRouting', 'setOnlineRouting', 'naviterAlapAllit', 'routeOnline', 'snapOnline', 'illesztOnline',
   'adatAlapAllit', 'adatUt',

@@ -1,0 +1,59 @@
+# Az ország szintbeni vasúti átjáróinak frissítése OpenStreetMapből.
+#
+# MIÉRT ITT FUT
+#
+# Az adat az OpenStreetMapből jön, Overpassal lekérdezve. Ez pár percig
+# tart és hálózatot igényel — a felhasználónak semmi dolga vele: az
+# állomány az alkalmazással együtt települ, és offline is megvan.
+#
+# MIKOR FRISSÜL
+#
+# Havonta egyszer. Az átjárók helye ritkán változik, a biztosítás módja
+# viszont javulgat az OSM-ben, ahogy a közösség felméri őket.
+#
+# MIT NEM TARTALMAZ
+#
+# A felsővezeték magasságát. A villamosítottság vonalszintű: azt mondja
+# meg, hogy VAN felsővezeték, nem azt, hogy milyen magasan. A hiteles
+# forrás a helyszíni tábla, illetve a MÁV Pályaműködtetési Zrt.
+# nyilvántartása (MTR).
+
+name: Vasúti átjárók frissítése (OSM)
+
+on:
+  schedule:
+    # havonta egyszer, a hónap 7. napján hajnalban
+    - cron: '41 2 7 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  frissites:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+
+      - name: Letöltés és feldolgozás
+        run: node utvonalbejaras/eszkozok/vasutiatjarok.mjs
+
+      - name: Commit, ha változott
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- utvonalbejaras/adatok/vasutiatjarok.json; then
+            echo "Nem változott az adat."
+            exit 0
+          fi
+          DB=$(node -e "const d=require('./utvonalbejaras/adatok/vasutiatjarok.json');console.log(d.darab)")
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add utvonalbejaras/adatok/vasutiatjarok.json
+          git commit -m "Vasúti átjárók frissítése OSM-ből ($DB átjáró)
+
+          Forrás: OpenStreetMap közreműködők, ODbL."
+          git push

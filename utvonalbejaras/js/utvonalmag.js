@@ -37,6 +37,7 @@ import { qrKepbol, qrVagolaprol, qrKamera, qrValasztassal } from './qr.js';
 import { snapOnline, routeOnline, illesztOnline } from './utvonalterv.js';
 import { utcaVonal } from './utcak.js';
 import { hatarPont, hatarPontok, meroUtvonalon, meroAllomasok } from './hatarpont.js';
+import { vasutAdat, vasutAdatKeszult, vasutAdatDarab, atjarokUtvonalon, atjaroPontnal, atjaroSzoveg } from './vasut.js';
 import { wgs84ToEov, eovToWgs84, formatEov } from './eov.js';
 import * as db from './db.js';
 
@@ -113,8 +114,9 @@ export async function utvonalMag(beallitas = {}) {
   } else if (!halozat) {
     halozat = await db.getNetwork().catch(() => null);
   }
-  // a szakaszadat (hidak, korlátozások) a háttérben töltődik
+  // a szakaszadat (hidak, korlátozások) és a vasúti átjárók a háttérben töltődnek
   const szakaszKesz = szakaszAdat().catch(() => null);
+  const vasutKesz = vasutAdat().catch(() => null);
 
   const kellOnline = () => onlineBe;
 
@@ -535,8 +537,10 @@ export async function utvonalMag(beallitas = {}) {
         cel: await hatarNeve(terv.pts[terv.pts.length - 1]),
       };
       const mero = kellMero ? await meroUtvonalon(terv.pts) : null;
+      const atjarok = await mag.atjarok(terv.pts);
       return {
         pts: terv.pts,
+        atjarok,
         km: terv.km,
         id: terv.id,
         szoveg: terv.szoveg,
@@ -568,6 +572,46 @@ export async function utvonalMag(beallitas = {}) {
         szelvenySzoveg: szelvenySzoveg(hit.meters),
         adat: szakaszInfo(hit.utszam, hit.palyakod || 0, hit.meters),
       };
+    },
+
+    /* ----------------------------------- szintbeni vasúti átjárók */
+
+    /**
+     * Az útvonal mentén lévő vasúti átjárók.
+     *
+     * Közösségi adat (OpenStreetMap, ODbL): a HELY jó, a biztosítás módja
+     * hiányozhat, a FELSŐVEZETÉK MAGASSÁGA PEDIG NINCS BENNE. A
+     * `villamos: true` annyit jelent, hogy van felsővezeték — nem azt,
+     * hogy milyen magasan. A hiteles forrás a helyszíni tábla.
+     *
+     * @param {Array<{lat:number,lon:number}>} pts
+     * @param {number} [maxTav] ennél messzebbi átjáró már nem a mi utunkon van
+     */
+    async atjarok(pts, maxTav = 60) {
+      await vasutKesz;
+      const lista = await atjarokUtvonalon(pts, maxTav);
+      // az útszámot és a szelvényt a NAP adatból tesszük mellé, hogy a
+      // jegyzőkönyvben ugyanúgy hivatkozható legyen, mint a hidak
+      return lista.map((a) => {
+        const hit = halozat ? lookupRoad(halozat, a.lat, a.lon, 80) : null;
+        return {
+          ...a,
+          szoveg: atjaroSzoveg(a),
+          utszam: (hit && hit.utszam) || a.utszam || null,
+          szelveny: hit ? hit.szelveny : null,
+          meter: hit ? hit.meters : null,
+          hely: hit ? `${hit.utszam} · ${hit.szelveny}` : null,
+        };
+      });
+    },
+
+    /** Egy ponthoz legközelebbi átjáró. */
+    atjaroPontnal,
+
+    /** Mikori a vasúti adat, és hány átjáró van benne. */
+    async vasutAdatInfo() {
+      await vasutKesz;
+      return { keszult: vasutAdatKeszult(), darab: vasutAdatDarab() };
     },
 
     /* ------------------------------- határátkelők, mérőállomások */
