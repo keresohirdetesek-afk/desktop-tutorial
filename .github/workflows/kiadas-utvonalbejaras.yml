@@ -37,6 +37,16 @@ name: Kiadás a Pages-re (utvonalbejaras.hu)
 on:
   push:
     branches: [main]
+  # Az adatfrissítő munkafolyamatok commitja NEM indít push-eseményt: a
+  # GitHub a beépített GITHUB_TOKEN-nel tolt commitokra szándékosan nem
+  # futtat munkafolyamatot (különben végtelen körbe futnának). Ezért az
+  # adat eddig bekerült a tárolóba, de az éles oldalra nem jutott ki.
+  # Itt kapcsoljuk rá: ha azok lefutottak, jöhet a kiadás.
+  workflow_run:
+    workflows:
+      - 'Vasúti átjárók frissítése (OSM)'
+      - 'NAP szelvényadat frissítése'
+    types: [completed]
   # Kézzel is indítható a repó Actions fülén.
   workflow_dispatch:
 
@@ -53,6 +63,10 @@ concurrency:
 jobs:
   csomag:
     runs-on: ubuntu-latest
+    # Bukott adatfrissítés után nincs mit kiadni.
+    if: >-
+      github.event_name != 'workflow_run'
+      || github.event.workflow_run.conclusion == 'success'
     steps:
       - uses: actions/checkout@v5
 
