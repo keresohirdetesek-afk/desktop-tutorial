@@ -128,6 +128,12 @@ jobs:
             echo "www.utvonalbejaras.hu" > _site/CNAME
           fi
           echo "Domain: $(cat _site/CNAME)"
+          # A régi cím átirányítása. Az alkalmazás korábban a
+          # /utvonalbejaras/ útvonalon volt elérhető; aki így mentette el,
+          # az ne 404-et kapjon. A lap a régi útvonalon bejegyzett service
+          # workert is leszedi, különben az a régi változatot adná vissza.
+          mkdir -p _site/utvonalbejaras
+          cp .github/pages/regi-cim.html _site/utvonalbejaras/index.html
           echo "Közzétett fájlok: $(find _site -type f | wc -l)"
 
       # A sw.js gyorsítótárnevének minden kiadásnál emelkednie kell,
@@ -168,6 +174,7 @@ jobs:
           kell adatok/szelvenyjelek.json 100000
           kell adatok/szakaszadatok.json 100000
           kell adatok/vasutiatjarok.json 10000
+          kell utvonalbejaras/index.html 500
           # a fejlesztői holmi ne menjen ki
           for nem in eszkozok dokumentumok nap-nyers README.md build-single.mjs; do
             [ -e "_site/$nem" ] && { echo "::error::Kikerülne a csomagba: $nem"; baj=1; } || true

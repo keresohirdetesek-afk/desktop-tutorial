@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<!--
+  Az alkalmazás korábban a /utvonalbejaras/ útvonalon volt elérhető, most a
+  gyökérben van. Ez a lap kerül a régi helyre, hogy aki így mentette el vagy
+  tette ki a kezdőképernyőre, ne 404-et kapjon.
+
+  Azért nem elég egy átirányítás: a régi útvonalon be van jegyezve egy service
+  worker, ami a saját gyorsítótárából szolgálná ki a régi változatot. Ezt a lap
+  leszedi, mielőtt továbbküld.
+-->
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Útvonalbejárás — új cím</title>
+<style>
+  :root { color-scheme: light dark; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    margin: 0; min-height: 100vh; display: grid; place-items: center;
+    padding: 16px; background: #f6f7fa; color: #1a2232;
+  }
+  main { max-width: 32rem; text-align: center; }
+  h1 { font-size: 1.35rem; margin: 0 0 .6rem; }
+  p { line-height: 1.5; margin: .5rem 0; }
+  a.gomb {
+    display: inline-block; margin-top: .6rem; padding: 11px 20px;
+    border-radius: 12px; background: #f0a93c; color: #3d2706;
+    font-weight: 650; text-decoration: none;
+  }
+  small { color: #6b7484; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #121926; color: #e8edf7; }
+    small { color: #96a0b5; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Az alkalmazás átköltözött</h1>
+  <p>Az Útvonalbejárás mostantól a <strong>utvonalbejaras.hu</strong> címen
+     van, mappanév nélkül.</p>
+  <p><a class="gomb" href="/">Tovább az alkalmazásra</a></p>
+  <p><small>Ha a kezdőképernyőre tette ki, érdemes onnan törölni, és az új
+     címről újra kitenni.</small></p>
+</main>
+<script>
+  // A régi útvonalon bejegyzett service worker leszedése: enélkül az a
+  // saját gyorsítótárából adná vissza a régi változatot, és a felhasználó
+  // sosem jutna el az újra. Csak utána küldünk tovább.
+  (async () => {
+    try {
+      if (navigator.serviceWorker) {
+        const regisztraciok = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regisztraciok.map((r) => r.unregister()));
+      }
+    } catch (_) { /* privát ablakban vagy régi böngészőn nem baj */ }
+    setTimeout(() => { location.replace('/'); }, 1200);
+  })();
+</script>
+</body>
+</html>
