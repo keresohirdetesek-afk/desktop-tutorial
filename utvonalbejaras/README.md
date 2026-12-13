@@ -501,6 +501,42 @@ A tárolóban `adatok/vasutiatjarok.json` kezdetben üres helyőrző (`darab: 0`
 hogy ne legyen hiányzó fájl; az első munkafolyamat-futás írja felül. Amíg
 üres, az app egyszerűen nem mutat átjárót.
 
+#### Honnan jöhet még adat: VU és MTR
+
+Az OSM-es réteg két dolgot nem tud, és mindkettő pont a túlméretes
+szállításnál számít: **a felsővezeték magasságát**, és hogy **elakadás
+esetén kit kell értesíteni**. Két forrás jöhet szóba.
+
+**A MÁV Végrehajtási Utasításai (VU)** nyilvánosak, vonalanként letölthetők
+a mavcsoport.hu-ról, és tartalmazzák az útátjárók táblázatát (vasúti
+szelvényszám, sorompó jelölése, biztosítás módja, keresztezett közút,
+„Visszajelentés helye”), valamint külön táblázatban a forgalomirányító
+központok telefonszámát. Az `eszkozok/vu-atjarok.mjs` ezeket szedi ki:
+
+```sh
+node eszkozok/vu-atjarok.mjs --lista      # mely VU-k érhetők el
+node eszkozok/vu-atjarok.mjs --mind       # letöltés + feldolgozás
+node eszkozok/vu-atjarok.mjs valami.pdf   # egy fájl, kiírva
+```
+
+A szövegkinyeréshez a `pdftotext` kell (`apt-get install -y poppler-utils`).
+A bizonytalanul kiolvasott sorokat `bizonytalan: true` jelöli — a PDF
+cellái szó közepén is eltörnek, és nem találgatunk helyettük.
+
+> **Amit a VU nem ad: koordinátát.** A VU vasúti szelvényben mér, az app
+> közútiban, és a kettő nem váltható át. Ezért az OSM-es átjárókkal a
+> párosítás **vonalszám szerint** történik (a forgalomirányító az egész
+> vonalszakaszra ugyanaz), nem átjárónként. A „Keresztezett közút” csak a
+> nyilvános útátjárók töredékénél ad útszámot — a nyíltvonali átjárók
+> többsége jelöletlen földút —, úgyhogy átjárónkénti párosításra nem
+> alkalmas.
+
+**A hiteles, koordinátás nyilvántartás a MÁV Térinformatikai Rendszere
+(MTR)**, amit a MÁV Pályaműködtetési Zrt. kezel. Nem letölthető, de
+közérdekű adatigényléssel kikérhető. A kész levél:
+[`dokumentumok/mtr-adatigenyles.md`](dokumentumok/mtr-adatigenyles.md) —
+csak a nevet és az e-mail-címet kell beleírni.
+
 ### Pontos nyomvonal térképen (önálló térképfájl)
 
 A bejárás adatlapján a **🗺️ Pontos nyomvonal térképen** gomb egy **önálló
