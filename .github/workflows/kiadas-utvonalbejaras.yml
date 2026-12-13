@@ -68,6 +68,20 @@ jobs:
             echo "::warning::A tárolóban lévő mag/utvonalmag.js nem a mostani forrásokból készült — a kiadásba a frissen csomagolt került. Futtasd le: node utvonalbejaras/eszkozok/mag-csomag.mjs"
           fi
 
+      # Ugyanígy az egyfájlos változatot is: ebbe az összes országos adat
+      # bele van sütve, tehát minden adatfrissítés után elavul. Itt építjük
+      # újra, hogy a letölthető egyetlen HTML soha ne legyen régebbi, mint
+      # amit a webes app használ.
+      - name: Egyfájlos változat építése
+        run: |
+          set -euo pipefail
+          elotte=$(sha1sum utvonalbejaras/utvonalbejaras-egyfajlban.html 2>/dev/null | cut -d' ' -f1 || echo "-")
+          node utvonalbejaras/build-single.mjs
+          utana=$(sha1sum utvonalbejaras/utvonalbejaras-egyfajlban.html | cut -d' ' -f1)
+          if [ "$elotte" != "$utana" ]; then
+            echo "::warning::A tárolóban lévő utvonalbejaras-egyfajlban.html nem a mostani forrásokból és adatokból készült — a kiadásba a frissen épített került. Futtasd le: node utvonalbejaras/build-single.mjs"
+          fi
+
       - name: Közzétehető csomag összeállítása
         run: |
           set -euo pipefail
