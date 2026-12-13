@@ -80,9 +80,9 @@ szíveskedjenek megjelölni, mely szervhez fordulhatok a többiért.
 GeoJSON vagy SHP) küldjék meg az alábbi e-mail-címre. Papíralapú másolatot
 nem kérek.
 
-Tájékoztatom Önöket, hogy a kért adatokat **nyilvánosan elérhető,
-díjmentes alkalmazásban** kívánom felhasználni a közúti közlekedés
-biztonsága érdekében, és a forrást minden megjelenítésnél feltüntetem.
+Tájékoztatom Önöket, hogy a kért adatokat a közúti közlekedés biztonsága
+érdekében kívánom felhasználni, és a forrást minden megjelenítésnél
+feltüntetem.
 
 Kérem, hogy amennyiben az igény teljesítése bármilyen **költségtérítéssel**
 járna, annak összegéről az Infotv. 29. § (3) bekezdése szerint előzetesen
